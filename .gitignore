@@ -424,3 +424,33 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ---- BpBastion additions ----
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pfx
+*.pem
+secrets.json
+appsettings.*.local.json
+user-secrets/
+
+# Dependencies and build output
+node_modules/
+dist/
+TestResults/
+coverage/
+
+# Local data: real measurements must never reach git
+local-data/
+reports-output/
+
+# Docker volumes
+deploy/volumes/
+deploy/data/
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/plans/
