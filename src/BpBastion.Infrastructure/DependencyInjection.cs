@@ -1,8 +1,10 @@
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Measurements;
 using BpBastion.Application.Settings;
+using BpBastion.Application.Statistics;
 using BpBastion.Infrastructure.Events;
 using BpBastion.Infrastructure.Persistence;
+using BpBastion.Infrastructure.Persistence.Reads;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +43,11 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRunner, EfTransactionRunner>();
         services.AddScoped<IMeasurementDataPurger, MeasurementDataPurger>();
         services.AddScoped<IDomainEventDispatcher, InProcessDomainEventDispatcher>();
+
+        // Dapper read side (ADR 0014): its own scoped connection, one round trip per query.
+        services.AddScoped<IReadConnectionFactory>(_ => new ReadConnectionFactory(connectionString));
+        services.AddScoped<IHistoryQuery, HistoryQuery>();
+        services.AddScoped<IStatsQuery, StatsQuery>();
 
         return services;
     }
