@@ -38,3 +38,9 @@ dotnet_naming_style.underscore_camel.capitalization = camel_case
 
 [*.sln*]
 end_of_line = crlf
+
+# EF Core generated migrations
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.IDE0161.severity = none
