@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BpBastion.SeedGenerator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the BR-1 ranges, BR-7 critical thresholds and the Slot enum; no Application or Infrastructure. -->
+    <ProjectReference Include="..\..\src\BpBastion.Domain\BpBastion.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
