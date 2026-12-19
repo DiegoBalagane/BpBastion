@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BpBastion.Api.Dev;
 using BpBastion.Api.Endpoints;
 using BpBastion.Api.Http;
 using BpBastion.Api.Security;
@@ -55,6 +56,7 @@ if (isDevelopment)
         DevAuthenticationHandler.SchemeName,
         options => options.UserId = devUserId);
     builder.Services.AddOpenApi();
+    builder.Services.AddScoped<DevSeedService>();
 }
 else
 {
@@ -97,6 +99,11 @@ app.MapMeasurementEndpoints();
 if (isDevelopment)
 {
     app.MapOpenApi().AllowAnonymous();
+    app.MapDevEndpoints();
+}
+else
+{
+    app.MapDevEndpointsAbsent();
 }
 
 await app.RunAsync();

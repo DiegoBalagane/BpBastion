@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\BpBastion.Application\BpBastion.Application.csproj" />
     <ProjectReference Include="..\BpBastion.Infrastructure\BpBastion.Infrastructure.csproj" />
+    <!-- Pure scenario generator, used only by the Development-only seed endpoint (S05a). -->
+    <ProjectReference Include="..\..\tools\BpBastion.SeedGenerator\BpBastion.SeedGenerator.csproj" />
   </ItemGroup>
 
 </Project>
