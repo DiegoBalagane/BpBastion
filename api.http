@@ -1,0 +1,82 @@
+### BP Bastion API – manual smoke requests (Development only; no secrets).
+### Works with the VS Code REST Client and the JetBrains HTTP Client.
+### Run the API: see "How to run" in CLAUDE.md (ASPNETCORE_ENVIRONMENT=Development).
+### DevAuth: `Authorization: DevAuth` signs you in as the fixed test user from DevAuth:UserId.
+###           To act as a different user, start a second instance with DevAuth__UserId set to another GUID.
+
+@host = http://localhost:5103
+@auth = DevAuth
+@date = 2026-12-19
+@readingId = 00000000-0000-0000-0000-000000000000
+
+### OpenAPI document (Development only)
+GET {{host}}/openapi/v1.json
+
+### Record a reading – 201 (slot: morning | evening; date = local day of the user)
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "slot": "morning", "systolic": 122, "diastolic": 78, "pulse": 64, "note": "after coffee" }
+
+### Backfill an earlier day – 201, isBackfilled = true
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "2026-12-18", "slot": "evening", "systolic": 125, "diastolic": 82 }
+
+### BR-1 systolic out of range – 400 measurement.systolic_out_of_range
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "slot": "evening", "systolic": 300, "diastolic": 80 }
+
+### BR-1 diastolic out of range – 400 measurement.diastolic_out_of_range
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "slot": "evening", "systolic": 120, "diastolic": 20 }
+
+### BR-2 systolic not above diastolic – 400 measurement.systolic_not_above_diastolic
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "slot": "evening", "systolic": 80, "diastolic": 90 }
+
+### BR-4 date in the future – 400 measurement.reading_in_future
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "2099-01-01", "slot": "morning", "systolic": 120, "diastolic": 80 }
+
+### Strict binding: unknown member – 400 request.malformed
+POST {{host}}/api/readings
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "slot": "morning", "systolic": 120, "diastolic": 80, "userId": "11111111-1111-1111-1111-111111111111" }
+
+### BR-3: repeat the first request until the session holds 3 readings; the 4th gives 409 measurement.session_full
+
+### Day view with slot statuses (missing / done / overdue, BR-12)
+GET {{host}}/api/days/{{date}}
+Authorization: {{auth}}
+
+### Correct a reading (BR-14) – 204; put the id from the POST response into @readingId
+PUT {{host}}/api/readings/{{readingId}}
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "systolic": 118, "diastolic": 76, "pulse": 62 }
+
+### Remove a reading (BR-14) – 204
+DELETE {{host}}/api/readings/{{readingId}}
+Authorization: {{auth}}
+
+### Unauthenticated – 401
+GET {{host}}/api/days/{{date}}

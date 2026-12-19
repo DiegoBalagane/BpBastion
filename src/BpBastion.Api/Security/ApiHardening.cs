@@ -1,0 +1,108 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using BpBastion.Api.Endpoints;
+using BpBastion.Api.Http;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace BpBastion.Api.Security;
+
+/// <summary>Transport and abuse protections (NFR-SEC); all limits are configuration-driven with safe defaults.</summary>
+internal static class ApiHardening
+{
+    public const string CorsPolicy = "web";
+
+    /// <summary>Payloads are tiny (a note is capped at 500 characters); 16 KiB leaves headroom.</summary>
+    public const long MaxRequestBodyBytes = 16 * 1024;
+
+    public static WebApplicationBuilder AddApiHardening(this WebApplicationBuilder builder)
+    {
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.AddServerHeader = false;
+            options.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
+        });
+
+        builder.Services.AddHsts(options =>
+        {
+            options.MaxAge = TimeSpan.FromDays(365);
+            options.IncludeSubDomains = true;
+        });
+
+        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        foreach (var origin in origins)
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                || uri.Scheme is not ("http" or "https")
+                || uri.PathAndQuery != "/")
+            {
+                throw new InvalidOperationException(
+                    "Cors:AllowedOrigins must contain exact origins such as https://app.example.com (no wildcard, no path).");
+            }
+        }
+
+        // No configured origin = no cross-origin access at all. Bearer tokens, so no credentialed requests.
+        builder.Services.AddCors(options => options.AddPolicy(CorsPolicy, policy => policy
+            .WithOrigins(origins)
+            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithHeaders("Content-Type", "Authorization")
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
+
+        var permitLimit = builder.Configuration.GetValue("RateLimiting:Writes:PermitLimit", 30);
+        var window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:Writes:WindowSeconds", 60));
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(MeasurementEndpoints.WriteRateLimitPolicy, httpContext =>
+            {
+                // Per user once authenticated, otherwise per client address.
+                var key = CurrentUser.TryGetUserId(httpContext.User, out var userId)
+                    ? "user:" + userId
+                    : "ip:" + httpContext.Connection.RemoteIpAddress;
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = permitLimit,
+                    Window = window,
+                    QueueLimit = 0,
+                });
+            });
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+
+                var problem = Problems.Create(
+                    StatusCodes.Status429TooManyRequests,
+                    ProblemCodes.RateLimited,
+                    "Too many requests. Try again later.");
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                var service = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+                await service.WriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext, ProblemDetails = problem });
+            };
+        });
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Headers on every response, set in <c>OnStarting</c> because the exception handler clears the response.
+    /// <c>no-store</c> keeps health data out of shared and browser caches.
+    /// </summary>
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) =>
+        app.Use((context, next) =>
+        {
+            context.Response.OnStarting(static state =>
+            {
+                var headers = ((HttpContext)state).Response.Headers;
+                headers.XContentTypeOptions = "nosniff";
+                headers["Referrer-Policy"] = "no-referrer";
+                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+                headers.CacheControl = "no-store";
+                return Task.CompletedTask;
+            }, context);
+            return next(context);
+        });
+}
