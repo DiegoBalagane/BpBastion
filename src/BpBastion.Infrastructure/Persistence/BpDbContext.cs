@@ -1,3 +1,4 @@
+using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Measurements;
 using BpBastion.Domain.Settings;
 using BpBastion.Infrastructure.Persistence.Configurations;
@@ -12,6 +13,8 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbConte
     public DbSet<MeasurementDay> MeasurementDays => Set<MeasurementDay>();
 
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+
+    public DbSet<Alert> Alerts => Set<Alert>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
