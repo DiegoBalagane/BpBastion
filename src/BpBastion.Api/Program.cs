@@ -5,6 +5,7 @@ using BpBastion.Api.Endpoints;
 using BpBastion.Api.Http;
 using BpBastion.Api.Security;
 using BpBastion.Application.Measurements;
+using BpBastion.Application.Statistics;
 using BpBastion.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,17 @@ builder.Services.AddScoped<RecordReadingHandler>();
 builder.Services.AddScoped<CorrectReadingHandler>();
 builder.Services.AddScoped<RemoveReadingHandler>();
 builder.Services.AddScoped<GetDayHandler>();
+
+var maxRangeDays = builder.Configuration.GetValue("Stats:MaxRangeDays", StatsLimits.DefaultMaxRangeDays);
+if (maxRangeDays < 1)
+{
+    throw new InvalidOperationException("Stats:MaxRangeDays must be at least 1.");
+}
+
+builder.Services.AddSingleton(new StatsLimits(maxRangeDays));
+builder.Services.AddScoped<GetHistoryHandler>();
+builder.Services.AddScoped<GetStatsSummaryHandler>();
+builder.Services.AddScoped<GetVariabilityHandler>();
 
 // Strict binding: unknown or missing members, nulls for non-nullable members, numbers as strings and enum
 // integers are all rejected as 400 instead of being coerced.
@@ -95,6 +107,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapMeasurementEndpoints();
+app.MapStatsEndpoints();
 
 if (isDevelopment)
 {
