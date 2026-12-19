@@ -22,6 +22,8 @@ public sealed record DataWindow
 /// <summary>
 /// A detector finding (spec 3.3). <see cref="Explanation"/> is a Polish template sentence for the UI;
 /// <see cref="Evidence"/> holds named numbers (values, score, p-value) serialized to JSON by Infrastructure.
+/// <see cref="SubjectKey"/> tells apart findings that share detector and window (e.g. the slot); it is part of
+/// the alert dedup key (BR-13).
 /// </summary>
 public sealed record Anomaly(
     DetectorId DetectorId,
@@ -30,4 +32,5 @@ public sealed record Anomaly(
     DateTimeOffset OccurredAtUtc,
     DataWindow Window,
     string Explanation,
-    IReadOnlyDictionary<string, decimal> Evidence);
+    IReadOnlyDictionary<string, decimal> Evidence,
+    string SubjectKey = "");

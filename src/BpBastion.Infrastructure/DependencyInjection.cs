@@ -1,7 +1,9 @@
 using BpBastion.Application.Abstractions;
+using BpBastion.Application.Analysis;
 using BpBastion.Application.Measurements;
 using BpBastion.Application.Settings;
 using BpBastion.Application.Statistics;
+using BpBastion.Domain.Analysis;
 using BpBastion.Infrastructure.Events;
 using BpBastion.Infrastructure.Persistence;
 using BpBastion.Infrastructure.Persistence.Reads;
@@ -39,6 +41,7 @@ public static class DependencyInjection
 
         services.AddScoped<IMeasurementDayRepository, MeasurementDayRepository>();
         services.AddScoped<IUserSettingsReader, UserSettingsReader>();
+        services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<ITransactionRunner, EfTransactionRunner>();
         services.AddScoped<IMeasurementDataPurger, MeasurementDataPurger>();
@@ -48,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IReadConnectionFactory>(_ => new ReadConnectionFactory(connectionString));
         services.AddScoped<IHistoryQuery, HistoryQuery>();
         services.AddScoped<IStatsQuery, StatsQuery>();
+        services.AddScoped<IMeasurementHistory, MeasurementHistory>();
 
         return services;
     }
