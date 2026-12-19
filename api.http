@@ -85,3 +85,19 @@ GET {{host}}/api/days/{{date}}
 ### Scenarios: stable | rising-trend | single-spike | level-shift | high-variability | missing-days | critical-reading
 POST {{host}}/api/dev/seed?scenario=level-shift
 Authorization: {{auth}}
+
+### History for charts: one point per session plus daily rolling 7-day average (range <= Stats:MaxRangeDays)
+GET {{host}}/api/history?from=2026-11-20&to=2026-12-19
+Authorization: {{auth}}
+
+### Statistics summary: range means, 7/30-day home averages (first day excluded), BR-5 classes, percentiles
+GET {{host}}/api/stats/summary?from=2026-11-20&to=2026-12-19
+Authorization: {{auth}}
+
+### Variability (BR-8): status ok | insufficientData with missingDays
+GET {{host}}/api/stats/variability?from=2026-11-20&to=2026-12-19
+Authorization: {{auth}}
+
+### Range too long - 400 stats.range_too_long
+GET {{host}}/api/history?from=2020-01-01&to=2026-12-19
+Authorization: {{auth}}
