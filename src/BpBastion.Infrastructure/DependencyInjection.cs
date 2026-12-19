@@ -1,5 +1,6 @@
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Measurements;
+using BpBastion.Application.Settings;
 using BpBastion.Infrastructure.Events;
 using BpBastion.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,7 @@ public static class DependencyInjection
             }));
 
         services.AddScoped<IMeasurementDayRepository, MeasurementDayRepository>();
+        services.AddScoped<IUserSettingsReader, UserSettingsReader>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IDomainEventDispatcher, InProcessDomainEventDispatcher>();
 
