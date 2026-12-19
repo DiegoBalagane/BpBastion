@@ -40,3 +40,10 @@ Every session ends with:
 - **Decisions:** ports bound to loopback; Aspire Dashboard image extended with busybox for its healthcheck (ADR 0002); no test projects until S13.
 - **Open issues:** none. Compose images use floating tags.
 - **How to run:** `dotnet build -c Release`; `cp deploy/.env.example deploy/.env` (fill in), then `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d`.
+
+### 2026-12-19 – S01 domain
+
+- **Exists:** `BpBastion.Domain` (BCL only, no package/project references): `Common` (Result/Error/ErrorType, AggregateRoot with domain events, UserId); `Measurements` (aggregate `MeasurementDay` with `RecordReading`/`CorrectReading`/`RemoveReading`, `MeasurementSession`, `Reading`, VOs `BloodPressure`, `Pulse`, `ReadingNote`, `ReadingValues`, `BloodPressureAverage`, `Slot`, `PlausibleRanges`, events `ReadingRecorded/Corrected/Removed`, `MeasurementErrors`); `Settings` (`ThresholdProfile`, `ThresholdErrors`); `Analysis` (`BloodPressureClassifier` for BR-5/BR-7, `ReadingClassification`, anomaly model and `IAnomalyDetector` contract with `MinimumData`/`DetectionOutcome.InsufficientData`, no detectors yet).
+- **Decisions:** ADR 0003 (aggregate gets UTC instant + `TimeProvider` + resolved `TimeZoneInfo`; Application resolves IANA ids), ADR 0004 (averages computed, exact decimal; day average = mean of all readings; RowVersion is an Infrastructure shadow property), ADR 0005 (stable `context.snake_case` error codes, Validation/NotFound/Conflict → 400/404/409). IDs are Guid v7 from `TimeProvider`.
+- **Open issues:** BR-6 (protocol window, completeness) lives in T-SQL statistics, not in the Domain. BR-7 critical values await physician confirmation. `InvariantGlobalization=true` may break IANA lookup on Windows hosts (Linux containers fine) — verify when Settings resolves zones. Behaviour was verified with a throwaway console check (35 cases, deleted); real tests in S13.
+- **How to run:** `dotnet build -c Release`.
