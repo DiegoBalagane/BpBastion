@@ -1,4 +1,5 @@
 using BpBastion.Application.Abstractions;
+using BpBastion.Application.Analysis;
 using BpBastion.Application.Measurements;
 using BpBastion.Application.Settings;
 using BpBastion.Domain.Common;
@@ -12,7 +13,8 @@ internal sealed record DevSeedResult(
     DateOnly From,
     DateOnly To,
     int DaysReplaced,
-    int ReadingsWritten);
+    int ReadingsWritten,
+    int AlertsRaised);
 
 /// <summary>
 /// Development-only (US-9): replaces one user's measurements with a generated scenario. The data goes through
@@ -23,6 +25,8 @@ internal sealed class DevSeedService(
     ITransactionRunner transactions,
     IMeasurementDataPurger purger,
     RecordReadingHandler recordReading,
+    RunAnalysisHandler runAnalysis,
+    AnalysisGate analysisGate,
     IUserSettingsReader settingsReader,
     TimeProvider clock)
 {
@@ -34,33 +38,44 @@ internal sealed class DevSeedService(
         var lastDay = today.AddDays(-1);
         var readings = ScenarioGenerator.Generate(scenario, lastDay);
 
-        var replaced = await transactions.ExecuteAsync(
-            async ct =>
-            {
-                var removed = await purger.DeleteAllAsync(userId, ct);
-                foreach (var reading in readings)
-                {
-                    var result = await recordReading.HandleAsync(
-                        new RecordReadingCommand(
-                            userId, reading.Date, reading.Slot, reading.Systolic, reading.Diastolic, reading.Pulse, null),
-                        ct);
-                    if (result.IsFailure)
-                    {
-                        // A generator bug, not user input: abort so the transaction rolls back. Codes carry no values.
-                        throw new InvalidOperationException($"Seeding failed with '{result.Error.Code}'.");
-                    }
-                }
+        var firstDay = lastDay.AddDays(-(ScenarioGenerator.Days - 1));
 
-                return removed;
-            },
-            cancellationToken);
+        // The in-process analysis reads on its own connection and would wait on the uncommitted rows, so it is
+        // suspended for the transaction; the whole series is analysed once after the commit.
+        int replaced;
+        using (analysisGate.Suspend())
+        {
+            replaced = await transactions.ExecuteAsync(
+                async ct =>
+                {
+                    var removed = await purger.DeleteAllAsync(userId, ct);
+                    foreach (var reading in readings)
+                    {
+                        var result = await recordReading.HandleAsync(
+                            new RecordReadingCommand(
+                                userId, reading.Date, reading.Slot, reading.Systolic, reading.Diastolic, reading.Pulse, null),
+                            ct);
+                        if (result.IsFailure)
+                        {
+                            // A generator bug, not user input: abort so the transaction rolls back. Codes carry no values.
+                            throw new InvalidOperationException($"Seeding failed with '{result.Error.Code}'.");
+                        }
+                    }
+
+                    return removed;
+                },
+                cancellationToken);
+        }
+
+        var analysis = await runAnalysis.HandleAsync(userId, firstDay, lastDay, cancellationToken);
 
         return new DevSeedResult(
             SeedScenarioNames.Format(scenario),
             userId.Value,
-            lastDay.AddDays(-(ScenarioGenerator.Days - 1)),
+            firstDay,
             lastDay,
             replaced,
-            readings.Count);
+            readings.Count,
+            analysis.NewAlerts);
     }
 }

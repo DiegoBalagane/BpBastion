@@ -4,8 +4,12 @@ using BpBastion.Api.Dev;
 using BpBastion.Api.Endpoints;
 using BpBastion.Api.Http;
 using BpBastion.Api.Security;
+using BpBastion.Application.Abstractions;
+using BpBastion.Application.Analysis;
 using BpBastion.Application.Measurements;
 using BpBastion.Application.Statistics;
+using BpBastion.Domain.Analysis;
+using BpBastion.Domain.Measurements;
 using BpBastion.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -31,6 +35,28 @@ builder.Services.AddSingleton(new StatsLimits(maxRangeDays));
 builder.Services.AddScoped<GetHistoryHandler>();
 builder.Services.AddScoped<GetStatsSummaryHandler>();
 builder.Services.AddScoped<GetVariabilityHandler>();
+
+// Analysis (spec 3.3, 5.4.A step 3): detector parameters come from the "Analysis" section with code defaults.
+var analysisOptions = builder.Configuration.GetSection(AnalysisOptions.SectionName).Get<AnalysisOptions>() ?? new AnalysisOptions();
+var analysisErrors = analysisOptions.Validate();
+if (analysisErrors.Count > 0)
+{
+    throw new InvalidOperationException(string.Join(' ', analysisErrors));
+}
+
+builder.Services.AddSingleton(analysisOptions);
+builder.Services.AddSingleton<IAnomalyDetector, CriticalThresholdDetector>();
+builder.Services.AddSingleton<IAnomalyDetector>(new ElevatedStreakDetector(analysisOptions.ElevatedStreak));
+builder.Services.AddSingleton<IAnomalyDetector>(new JumpVsBaselineDetector(analysisOptions.JumpVsBaseline));
+builder.Services.AddScoped<AnalysisService>();
+builder.Services.AddScoped<AnalysisGate>();
+builder.Services.AddScoped<RunAnalysisHandler>();
+builder.Services.AddScoped<AnalysisEventListener>();
+builder.Services.AddScoped<IDomainEventListener<ReadingRecorded>>(sp => sp.GetRequiredService<AnalysisEventListener>());
+builder.Services.AddScoped<IDomainEventListener<ReadingCorrected>>(sp => sp.GetRequiredService<AnalysisEventListener>());
+builder.Services.AddScoped<IDomainEventListener<ReadingRemoved>>(sp => sp.GetRequiredService<AnalysisEventListener>());
+builder.Services.AddScoped<ListAlertsHandler>();
+builder.Services.AddScoped<AcknowledgeAlertHandler>();
 
 // Strict binding: unknown or missing members, nulls for non-nullable members, numbers as strings and enum
 // integers are all rejected as 400 instead of being coerced.
@@ -108,6 +134,7 @@ app.UseAuthorization();
 
 app.MapMeasurementEndpoints();
 app.MapStatsEndpoints();
+app.MapAlertEndpoints();
 
 if (isDevelopment)
 {
