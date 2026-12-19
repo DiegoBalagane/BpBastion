@@ -88,7 +88,7 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Alert_EvidenceJson", "ISJSON([Evidence]) = 1");
 
-                            t.HasCheckConstraint("CK_Alert_Status", "[Status] IN (1, 2)");
+                            t.HasCheckConstraint("CK_Alert_Status", "[Status] IN (1, 2, 3)");
 
                             t.HasCheckConstraint("CK_Alert_WindowOrdered", "[WindowFrom] <= [WindowTo]");
                         });

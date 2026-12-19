@@ -32,3 +32,9 @@ S05b adds the synchronous detectors of spec 3.3 (`critical-threshold`, `elevated
 - A level shift raises a burst of jump alerts for the first sessions after the step (the baseline has not caught up) plus one streak alert.
 - **Stale alerts:** correcting or removing a reading does not withdraw an alert it caused (status is only Open/Acknowledged); the user acknowledges it. A `Superseded`/withdrawn status would need the owner's decision.
 - The history batch costs 9 logical reads on `Reading`, 184 on `Session` (90 seeks) and 2 on `MeasurementDay` for 90 days; no scans.
+
+## Amendment (S05c): jump floor and superseded alerts
+
+- **Minimum absolute deviation.** `jump-vs-baseline` flags a session only if |z| >= 2.5 (unchanged, per spec) AND it differs from the baseline mean by at least `MinimumAbsoluteDeviation` (default 15 mmHg, 0 disables). A 2.5-sigma deviation of about 10 mmHg on a calm series is statistically unusual but clinically small. Result on the seeds: `stable` 0 alerts (was 4), `single-spike` exactly the spike day.
+- **`Superseded` status.** After every completed analysis `AlertRepository.ReconcileAsync` compares the stored alerts of the analysed range with the findings: an Open alert of a detector that ran to completion, whose window ends in the range and whose dedup key was not found again, becomes Superseded; a Superseded alert found again becomes Open. Acknowledged alerts are never changed, and a detector that returned InsufficientData cannot supersede anything. Set-based `ExecuteUpdate`, scoped to the user. `GET /api/alerts?status=superseded` is accepted; the unfiltered list contains all statuses. Migration `AlertSuperseded` only widens `CK_Alert_Status` to (1, 2, 3).
+- This resolves the "stale alerts" consequence above.

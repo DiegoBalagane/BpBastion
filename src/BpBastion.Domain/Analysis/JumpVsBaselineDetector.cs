@@ -3,7 +3,8 @@ namespace BpBastion.Domain.Analysis;
 /// <summary>
 /// z-score of a session's mean systolic pressure against the sessions recorded in the preceding
 /// <see cref="JumpVsBaselineOptions.BaselineDays"/> days (all earlier sessions with a date within that span, up to
-/// the session itself). A session is flagged when |z| ≥ threshold (spec: 2.5). A rise is a Warning, a drop is Info.
+/// the session itself). A session is flagged when |z| ≥ threshold (spec: 2.5) and it differs from the baseline mean by
+/// at least the minimum absolute deviation. A rise is a Warning, a drop is Info.
 /// BR-9: needs the minimum number of sessions in the context and, per evaluated session, in its own baseline.
 /// </summary>
 public sealed class JumpVsBaselineDetector(JumpVsBaselineOptions options) : IAnomalyDetector
@@ -44,7 +45,8 @@ public sealed class JumpVsBaselineDetector(JumpVsBaselineOptions options) : IAno
             var (mean, sd) = MeanAndSampleSd(systolic, first, i);
             var effectiveSd = Math.Max(sd, (double)options.MinimumStandardDeviation);
             var z = (systolic[i] - mean) / effectiveSd;
-            if (Math.Abs(z) < (double)options.ZScoreThreshold)
+            if (Math.Abs(z) < (double)options.ZScoreThreshold
+                || Math.Abs(systolic[i] - mean) < (double)options.MinimumAbsoluteDeviation)
             {
                 continue;
             }

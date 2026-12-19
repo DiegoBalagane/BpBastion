@@ -9,5 +9,5 @@ public static class AlertErrors
 
     public static readonly Error InvalidStatus = Error.Validation(
         "alerts.invalid_status",
-        "The status must be 'open' or 'acknowledged'.");
+        "The status must be 'open', 'acknowledged' or 'superseded'.");
 }

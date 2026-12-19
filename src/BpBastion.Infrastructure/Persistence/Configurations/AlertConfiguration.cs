@@ -12,7 +12,7 @@ internal sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         {
             t.HasCheckConstraint("CK_Alert_WindowOrdered", "[WindowFrom] <= [WindowTo]");
             t.HasCheckConstraint("CK_Alert_EvidenceJson", "ISJSON([Evidence]) = 1");
-            t.HasCheckConstraint("CK_Alert_Status", $"[Status] IN ({(byte)AlertStatus.Open}, {(byte)AlertStatus.Acknowledged})");
+            t.HasCheckConstraint("CK_Alert_Status", $"[Status] IN ({(byte)AlertStatus.Open}, {(byte)AlertStatus.Acknowledged}, {(byte)AlertStatus.Superseded})");
         });
 
         builder.HasKey(a => a.Id);

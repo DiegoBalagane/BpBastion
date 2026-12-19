@@ -16,4 +16,17 @@ public interface IAlertRepository
     /// concurrent callers: a unique-key violation means another caller stored the same alert and is ignored.
     /// </summary>
     Task<int> AddNewAsync(IReadOnlyList<Alert> alerts, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Aligns stored alerts with a completed analysis of <c>[rangeStart, rangeEnd]</c>: an Open alert of an evaluated
+    /// detector whose window ends in the range and whose key was not found again becomes Superseded; a Superseded
+    /// alert found again becomes Open. Acknowledged alerts are never touched.
+    /// </summary>
+    Task<(int Superseded, int Reopened)> ReconcileAsync(
+        UserId userId,
+        DateOnly rangeStart,
+        DateOnly rangeEnd,
+        IReadOnlyCollection<DetectorId> evaluated,
+        IReadOnlyCollection<string> foundKeys,
+        CancellationToken cancellationToken);
 }

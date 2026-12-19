@@ -44,6 +44,11 @@ public sealed class AnalysisOptions
             errors.Add("Analysis:JumpVsBaseline:MinimumStandardDeviation must be greater than 0 and at most 20.");
         }
 
+        if (JumpVsBaseline.MinimumAbsoluteDeviation is < 0 or > 100)
+        {
+            errors.Add("Analysis:JumpVsBaseline:MinimumAbsoluteDeviation must be between 0 and 100.");
+        }
+
         return errors;
     }
 }
@@ -70,4 +75,10 @@ public sealed class JumpVsBaselineOptions
     /// into a huge z-score.
     /// </summary>
     public decimal MinimumStandardDeviation { get; set; } = 2m;
+
+    /// <summary>
+    /// A session is flagged only when it also differs from the baseline mean by at least this many mmHg, so a
+    /// statistically unusual but clinically small deviation on a calm series raises no alert (0 disables).
+    /// </summary>
+    public decimal MinimumAbsoluteDeviation { get; set; } = 15m;
 }

@@ -4,7 +4,7 @@ using BpBastion.Domain.Common;
 namespace BpBastion.Application.Analysis;
 
 /// <summary>Outcome counts only: nothing here is health data.</summary>
-public sealed record AnalysisRunSummary(int Findings, int NewAlerts, int SkippedDetectors);
+public sealed record AnalysisRunSummary(int Findings, int NewAlerts, int SkippedDetectors, int Superseded, int Reopened);
 
 /// <summary>
 /// Runs the synchronous detectors for the sessions in a date range and stores their findings idempotently (BR-13).
@@ -24,8 +24,10 @@ public sealed class RunAnalysisHandler(
     {
         var result = await analysis.AnalyzeAsync(userId, from, to, cancellationToken);
         var raised = result.Anomalies.Select(a => Alert.Raise(userId, a, clock)).ToList();
+        var (superseded, reopened) = await alerts.ReconcileAsync(
+            userId, from, to, result.Evaluated, [.. raised.Select(a => a.DedupKey)], cancellationToken);
         var added = await alerts.AddNewAsync(raised, cancellationToken);
-        return new AnalysisRunSummary(raised.Count, added, result.Skipped.Count);
+        return new AnalysisRunSummary(raised.Count, added, result.Skipped.Count, superseded, reopened);
     }
 
     /// <summary>
