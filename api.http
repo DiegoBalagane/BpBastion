@@ -101,3 +101,11 @@ Authorization: {{auth}}
 ### Range too long - 400 stats.range_too_long
 GET {{host}}/api/history?from=2020-01-01&to=2026-12-19
 Authorization: {{auth}}
+
+### Alerts (US-4): newest first; optional status=open|acknowledged
+GET {{host}}/api/alerts?status=open
+Authorization: {{auth}}
+
+### Acknowledge an alert (idempotent; foreign or unknown id -> 404 alerts.not_found)
+POST {{host}}/api/alerts/00000000-0000-0000-0000-000000000000/acknowledge
+Authorization: {{auth}}
