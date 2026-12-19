@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BpBastion.Domain\BpBastion.Domain.csproj" />
+    <ProjectReference Include="..\BpBastion.Contracts\BpBastion.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

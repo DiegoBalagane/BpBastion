@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BpBastion.Application\BpBastion.Application.csproj" />
+    <ProjectReference Include="..\BpBastion.Infrastructure\BpBastion.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
