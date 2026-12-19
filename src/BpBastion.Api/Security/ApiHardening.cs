@@ -88,7 +88,7 @@ internal static class ApiHardening
 
     /// <summary>
     /// Headers on every response, set in <c>OnStarting</c> because the exception handler clears the response.
-    /// <c>no-store</c> keeps health data out of shared and browser caches.
+    /// <c>private, no-store</c> keeps health data out of shared caches and out of any cache that outlives the request.
     /// </summary>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) =>
         app.Use((context, next) =>
@@ -100,7 +100,7 @@ internal static class ApiHardening
                 headers["Referrer-Policy"] = "no-referrer";
                 headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
                 headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-                headers.CacheControl = "no-store";
+                headers.CacheControl = "private, no-store";
                 return Task.CompletedTask;
             }, context);
             return next(context);
