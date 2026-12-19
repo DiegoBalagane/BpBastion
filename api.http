@@ -80,3 +80,8 @@ Authorization: {{auth}}
 
 ### Unauthenticated – 401
 GET {{host}}/api/days/{{date}}
+
+### Development only: replace the dev user's data with a synthetic scenario (see docs/seeding.md)
+### Scenarios: stable | rising-trend | single-spike | level-shift | high-variability | missing-days | critical-reading
+POST {{host}}/api/dev/seed?scenario=level-shift
+Authorization: {{auth}}

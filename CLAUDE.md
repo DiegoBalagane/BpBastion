@@ -28,6 +28,7 @@ Every session ends with:
 
 ## Repository layout
 
+`tools/` holds the synthetic seed generator (US-9, `docs/seeding.md`).
 `src/` Domain ← Application ← Infrastructure / Api / Worker; `Contracts` is referenced by Application, Infrastructure and Worker. `deploy/` holds docker-compose (infra) and `.env.example`. `docs/adr/` holds decision records.
 
 ## Progress log
@@ -61,3 +62,10 @@ Every session ends with:
 - **Decisions:** ADR 0009 (dev auth, fail-closed outside Development, 404 instead of 403 for foreign readings), ADR 0010 (error mapping, log policy, hardening, how a reading's timestamp is derived). New package: `Microsoft.AspNetCore.OpenApi` 10.0.12 (MIT).
 - **Open issues:** `PUT` replaces all values (an omitted pulse/note clears it). Oversized bodies get a ProblemDetails without the `code` extension. Rate limiter is in-memory (single instance). `AllowedHosts` is still `*` — set it per deployment. Logs hold no stacks by design (ADR 0010); revisit with S11 tracing.
 - **How to run:** as in S02, then `DevAuth:UserId` comes from `appsettings.Development.json`; send `Authorization: DevAuth` (see `api.http`). Second user: start another instance with `--no-launch-profile`, `ASPNETCORE_URLS=http://127.0.0.1:5104` and `DevAuth__UserId=<other guid>`.
+
+### 2026-12-19 – S05a seed generator
+
+- **Exists:** `tools/BpBastion.SeedGenerator` (pure deterministic `ScenarioGenerator`, 7 scenarios x 90 days x 2 slots x 2 readings, own SplitMix64/Box-Muller PRNG, canonical CSV, CLI with print and `--api` modes; references Domain only). Api: `POST /api/dev/seed?scenario=[&user=]` (Development only; elsewhere `/api/dev/*` is an anonymous 404), `DevSeedService` replaces the dev user's data through `RecordReadingHandler` in one transaction. Application ports `ITransactionRunner`, `IMeasurementDataPurger` with Infrastructure implementations. `docs/seeding.md`, ADR 0011, `api.http` request.
+- **Decisions:** ADR 0011 (endpoint instead of per-reading HTTP because of the 30/min write limiter; 404 stub for Production; `user` guard). No migrations (S04a owns them), no tests (S13).
+- **Open issues:** seeded readings are stamped at slot time, so the CSV minute offsets are not stored. In-process events fire before the seeding transaction commits (revisit with the outbox). The API's `GET /api/history` does not exist yet; data is checked via `GET /api/days/{date}`. Merge with S04a may conflict in this log and in ADR numbering (0011).
+- **How to run:** start the Development API as in S03, then `dotnet run --project tools/BpBastion.SeedGenerator -- --scenario level-shift --user <DevAuth:UserId> --api http://localhost:5103`; offline CSV with `--end yyyy-MM-dd --out file.csv`.

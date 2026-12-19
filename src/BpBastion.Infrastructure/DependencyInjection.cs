@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IMeasurementDayRepository, MeasurementDayRepository>();
         services.AddScoped<IUserSettingsReader, UserSettingsReader>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<ITransactionRunner, EfTransactionRunner>();
+        services.AddScoped<IMeasurementDataPurger, MeasurementDataPurger>();
         services.AddScoped<IDomainEventDispatcher, InProcessDomainEventDispatcher>();
 
         return services;
