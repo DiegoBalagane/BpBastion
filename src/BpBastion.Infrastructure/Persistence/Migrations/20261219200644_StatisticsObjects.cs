@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace BpBastion.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// S04a: read-side T-SQL objects (spec 5.7), applied from embedded <c>db/migrations-sql</c> files (ADR 0011).
+    /// S04a: read-side T-SQL objects (spec 5.7), applied from embedded <c>db/migrations-sql</c> files (ADR 0012).
     /// Order follows the dependencies; scripts with several batches separate them with GO, which EF splits on.
     /// </summary>
     public partial class StatisticsObjects : Migration

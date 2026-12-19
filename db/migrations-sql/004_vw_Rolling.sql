@@ -1,4 +1,4 @@
--- bp.vw_Rolling: rolling statistics over the last 7 MEASURED days of a user (spec 5.7, ADR 0011).
+-- bp.vw_Rolling: rolling statistics over the last 7 MEASURED days of a user (spec 5.7, ADR 0012).
 -- The frame is ROWS 6 PRECEDING over days that have data, so a gap widens the calendar span;
 -- RollingSpanDays exposes that span and RollingDayCount the number of days in the frame (1-7).
 -- Each day weighs the same (mean of daily means). Only the UserId predicate is pushed below the window

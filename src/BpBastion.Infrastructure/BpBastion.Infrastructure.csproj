@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- T-SQL read-side objects (spec 5.7), deployed by EF migrations from these embedded files (ADR 0011). -->
+    <!-- T-SQL read-side objects (spec 5.7), deployed by EF migrations from these embedded files (ADR 0012). -->
     <EmbeddedResource Include="..\..\db\migrations-sql\**\*.sql" LogicalName="BpBastion.Sql.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -1,4 +1,4 @@
--- Synthetic 5-year dataset for query-plan checks (ADR 0012). Deterministic, no randomness.
+-- Synthetic 5-year dataset for query-plan checks (ADR 0013). Deterministic, no randomness.
 -- 10 users x 1826 days (2021-12-20..2026-12-19) x 2 sessions x 2 readings = 36,520 sessions / 73,040 readings.
 -- The measured user is 33333333-0000-0000-0000-000000000001 (3,652 sessions); the other nine share the tables
 -- so that per-user predicates have to be selective, as in production. Re-runnable: removes the perf users first.

@@ -1,4 +1,4 @@
-# 0012. T-SQL query plans and the indexed view bp.vw_SessionTotals
+# 0013. T-SQL query plans and the indexed view bp.vw_SessionTotals
 
 - Status: accepted
 - Date: 2026-12-19

@@ -1,4 +1,4 @@
--- bp.fn_ProtocolWindow: 7-day home-measurement protocol window (BR-5, BR-6; ADR 0011).
+-- bp.fn_ProtocolWindow: 7-day home-measurement protocol window (BR-5, BR-6; ADR 0012).
 -- Window = calendar days [@From, @From + 6]. The FIRST DAY WITH DATA inside the window is excluded from the
 -- averages (DENSE_RANK = 1), so a skipped first calendar day does not let the first measured day in.
 -- Completeness counts at most 2 readings per session over all 7 days (the excluded day included) / 28.

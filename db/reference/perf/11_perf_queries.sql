@@ -1,4 +1,4 @@
--- Representative history/statistics calls for the measured user (ADR 0012). Run after 10_perf_dataset.sql.
+-- Representative history/statistics calls for the measured user (ADR 0013). Run after 10_perf_dataset.sql.
 -- STATISTICS IO/TIME give logical reads; STATISTICS PROFILE prints the actual plan operators (look for Seek vs Scan).
 SET NOCOUNT ON;
 DECLARE @UserId uniqueidentifier = '33333333-0000-0000-0000-000000000001';

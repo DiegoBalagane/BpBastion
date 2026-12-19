@@ -3,7 +3,7 @@ using System.Reflection;
 namespace BpBastion.Infrastructure.Persistence;
 
 /// <summary>
-/// Reads the T-SQL scripts embedded from <c>db/migrations-sql</c> (ADR 0011). Names are relative to that folder,
+/// Reads the T-SQL scripts embedded from <c>db/migrations-sql</c> (ADR 0012). Names are relative to that folder,
 /// with <c>/</c> or <c>\</c> as separator, e.g. <c>001_vw_SessionAverage.sql</c> or <c>down/S04a_drop_stats_objects.sql</c>.
 /// </summary>
 internal static class SqlScripts

@@ -1,4 +1,4 @@
-# 0011. Semantics of the T-SQL statistics objects
+# 0012. Semantics of the T-SQL statistics objects
 
 - Status: accepted
 - Date: 2026-12-19

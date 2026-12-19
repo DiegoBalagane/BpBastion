@@ -1,6 +1,6 @@
--- bp.vw_SessionTotals: INDEXED VIEW, one row per session with exact sums and counts (ADR 0011, ADR 0012).
+-- bp.vw_SessionTotals: INDEXED VIEW, one row per session with exact sums and counts (ADR 0012, ADR 0013).
 -- Session, Reading and the temporal history carry no UserId, so a per-user date range is not contiguous in
--- any of their indexes and the optimizer scans them (measured in ADR 0012). The unique clustered index on
+-- any of their indexes and the optimizer scans them (measured in ADR 0013). The unique clustered index on
 -- (UserId, LocalDate, Slot) makes every statistics query a single range seek. All other S04a objects read
 -- this view WITH (NOEXPAND) so non-Enterprise editions use the index too.
 -- Indexed-view rules: SCHEMABINDING, COUNT_BIG(*), SUM over non-nullable expressions only (hence ISNULL /

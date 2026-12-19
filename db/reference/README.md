@@ -1,6 +1,6 @@
 # T-SQL reference fixtures
 
-Checks for the read-side objects in `db/migrations-sql` (ADR 0011, ADR 0012). They become the fixtures of the S13 T-SQL integration tests.
+Checks for the read-side objects in `db/migrations-sql` (ADR 0012, ADR 0013). They become the fixtures of the S13 T-SQL integration tests.
 
 | File | Purpose |
 |---|---|

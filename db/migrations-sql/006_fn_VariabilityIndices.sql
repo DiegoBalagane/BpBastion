@@ -1,4 +1,4 @@
--- bp.fn_VariabilityIndices: day-to-day variability of daily means in [@From, @To] (BR-8; ADR 0011).
+-- bp.fn_VariabilityIndices: day-to-day variability of daily means in [@From, @To] (BR-8; ADR 0012).
 -- SD = sample standard deviation (STDEV), CV = SD / mean * 100, ARV = mean |x(i) - x(i-1)| over CONSECUTIVE
 -- DAYS WITH DATA (LAG skips missing calendar days). BR-8 gate: with fewer than 6 days of data the row has
 -- Status = 'InsufficientData' and NULL indices instead of numbers. Always returns exactly one row.
