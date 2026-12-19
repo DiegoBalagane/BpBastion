@@ -15,4 +15,7 @@ public enum AlertStatus
 {
     Open = 1,
     Acknowledged = 2,
+
+    /// <summary>Withdrawn: a later analysis no longer finds what raised it (e.g. the reading was corrected).</summary>
+    Superseded = 3,
 }

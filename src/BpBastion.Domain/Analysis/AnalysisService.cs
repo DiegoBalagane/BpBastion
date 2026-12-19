@@ -5,7 +5,11 @@ namespace BpBastion.Domain.Analysis;
 /// <summary>A detector that was not run because the window held less than its BR-9 minimum.</summary>
 public sealed record DetectorSkip(DetectorId DetectorId, MinimumData Required, int Available);
 
-public sealed record AnalysisResult(IReadOnlyList<Anomaly> Anomalies, IReadOnlyList<DetectorSkip> Skipped);
+/// <param name="Evaluated">Detectors that ran to completion; only they can say that a finding is gone.</param>
+public sealed record AnalysisResult(
+    IReadOnlyList<Anomaly> Anomalies,
+    IReadOnlyList<DetectorSkip> Skipped,
+    IReadOnlyList<DetectorId> Evaluated);
 
 /// <summary>
 /// Domain service (spec 5.3): loads one bounded window of a user's history through <see cref="IMeasurementHistory"/>
@@ -46,6 +50,7 @@ public sealed class AnalysisService(
 
         var anomalies = new List<Anomaly>();
         var skipped = new List<DetectorSkip>();
+        var evaluated = new List<DetectorId>();
         foreach (var detector in _detectors)
         {
             // BR-9: checked here as well, so a detector cannot report below its own declared minimum.
@@ -58,6 +63,7 @@ public sealed class AnalysisService(
             switch (detector.Detect(context))
             {
                 case DetectionOutcome.Completed completed:
+                    evaluated.Add(detector.Id);
                     anomalies.AddRange(completed.Anomalies.Where(a => a.Window.To >= from && a.Window.To <= to));
                     break;
                 case DetectionOutcome.InsufficientData insufficient:
@@ -66,6 +72,6 @@ public sealed class AnalysisService(
             }
         }
 
-        return new AnalysisResult(anomalies, skipped);
+        return new AnalysisResult(anomalies, skipped, evaluated);
     }
 }

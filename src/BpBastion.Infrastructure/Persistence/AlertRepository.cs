@@ -36,6 +36,44 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
         return [.. alerts.Select(AlertView.From)];
     }
 
+    public async Task<(int Superseded, int Reopened)> ReconcileAsync(
+        UserId userId,
+        DateOnly rangeStart,
+        DateOnly rangeEnd,
+        IReadOnlyCollection<DetectorId> evaluated,
+        IReadOnlyCollection<string> foundKeys,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(evaluated);
+        ArgumentNullException.ThrowIfNull(foundKeys);
+        if (evaluated.Count == 0)
+        {
+            return (0, 0);
+        }
+
+        var detectors = evaluated.ToList();
+        var keys = foundKeys.ToList();
+        var inRange = db.Alerts.Where(a => a.UserId == userId
+            && a.WindowTo >= rangeStart
+            && a.WindowTo <= rangeEnd
+            && detectors.Contains(a.DetectorId));
+
+        // Set-based and scoped to the user; Acknowledged alerts are left alone on purpose.
+        var superseded = await inRange
+            .Where(a => a.Status == AlertStatus.Open && !keys.Contains(a.DedupKey))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AlertStatus.Superseded), cancellationToken);
+        var reopened = await inRange
+            .Where(a => a.Status == AlertStatus.Superseded && keys.Contains(a.DedupKey))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AlertStatus.Open), cancellationToken);
+
+        if (superseded + reopened > 0)
+        {
+            LogReconciled(logger, superseded, reopened, userId.Value);
+        }
+
+        return (superseded, reopened);
+    }
+
     public async Task<int> AddNewAsync(IReadOnlyList<Alert> alerts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(alerts);
@@ -103,6 +141,9 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
         ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
 
     // Counts and the user id only: an alert's evidence is health data and never reaches a log line.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Superseded {Superseded} and reopened {Reopened} alert(s) for user {UserId}.")]
+    private static partial void LogReconciled(ILogger logger, int superseded, int reopened, Guid userId);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Stored {Count} new alert(s) for user {UserId}.")]
     private static partial void LogRaised(ILogger logger, int count, Guid userId);
 }

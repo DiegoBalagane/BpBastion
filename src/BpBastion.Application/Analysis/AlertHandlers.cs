@@ -37,6 +37,12 @@ public sealed class ListAlertsHandler(IAlertRepository alerts)
             return true;
         }
 
+        if (status.Equals("superseded", StringComparison.OrdinalIgnoreCase))
+        {
+            parsed = AlertStatus.Superseded;
+            return true;
+        }
+
         if (status.Equals("acknowledged", StringComparison.OrdinalIgnoreCase))
         {
             parsed = AlertStatus.Acknowledged;
