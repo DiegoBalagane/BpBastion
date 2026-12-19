@@ -1,0 +1,53 @@
+using BpBastion.Application.Abstractions;
+using BpBastion.Application.Measurements;
+using BpBastion.Infrastructure.Events;
+using BpBastion.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace BpBastion.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "BpBastion";
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException(
+                $"Connection string '{ConnectionStringName}' is not configured. "
+                + "Set ConnectionStrings__BpBastion (environment variable or user-secrets).");
+
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddDbContext<BpDbContext>(options => options.UseSqlServer(
+            connectionString,
+            sql =>
+            {
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", BpDbContext.Schema);
+                sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery);
+                sql.EnableRetryOnFailure();
+            }));
+
+        services.AddScoped<IMeasurementDayRepository, MeasurementDayRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<IDomainEventDispatcher, InProcessDomainEventDispatcher>();
+
+        return services;
+    }
+
+    /// <summary>Applies pending migrations. Call only in Development (NFR-OPS); production migrates via a deploy step.</summary>
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BpDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
+    }
+}

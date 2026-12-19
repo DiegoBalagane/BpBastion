@@ -7,6 +7,11 @@ namespace BpBastion.Domain.Measurements;
 /// </summary>
 public sealed record BloodPressure
 {
+    // Parameterless constructor for ORM rehydration only (complex-type mapping).
+    private BloodPressure()
+    {
+    }
+
     private BloodPressure(int systolic, int diastolic)
     {
         Systolic = systolic;

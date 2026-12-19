@@ -3,7 +3,7 @@ namespace BpBastion.Domain.Common;
 /// <summary>
 /// Base for aggregate roots: identity plus the domain events raised since the last dispatch.
 /// </summary>
-public abstract class AggregateRoot<TId>
+public abstract class AggregateRoot<TId> : IAggregateRoot
     where TId : struct
 {
     private readonly List<IDomainEvent> _domainEvents = [];

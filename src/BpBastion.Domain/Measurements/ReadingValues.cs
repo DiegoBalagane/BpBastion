@@ -5,6 +5,9 @@ namespace BpBastion.Domain.Measurements;
 /// </summary>
 public sealed record ReadingValues
 {
+    // Parameterless constructor for ORM rehydration only (complex-type mapping).
+    private ReadingValues() => BloodPressure = null!;
+
     public ReadingValues(BloodPressure bloodPressure, Pulse? pulse = null, ReadingNote? note = null)
     {
         ArgumentNullException.ThrowIfNull(bloodPressure);

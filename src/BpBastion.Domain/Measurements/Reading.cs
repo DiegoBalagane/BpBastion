@@ -5,6 +5,9 @@ namespace BpBastion.Domain.Measurements;
 /// </summary>
 public sealed class Reading
 {
+    // Parameterless constructor for ORM rehydration only; values are written by the persistence layer.
+    private Reading() => Values = null!;
+
     private Reading(ReadingId id, ReadingValues values, DateTimeOffset measuredAtUtc, bool isBackfilled)
     {
         Id = id;
