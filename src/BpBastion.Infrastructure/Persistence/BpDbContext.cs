@@ -2,6 +2,7 @@ using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Measurements;
 using BpBastion.Domain.Settings;
 using BpBastion.Infrastructure.Identity;
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using BpBastion.Infrastructure.Persistence.Configurations;
@@ -59,6 +60,11 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaim", "auth");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("UserToken", "auth");
         builder.ApplyConfigurationsFromAssembly(typeof(BpDbContext).Assembly);
+
+        // MassTransit transactional outbox and consumer inbox (NFR-REL, ADR 0018), in the default schema "bp".
+        builder.AddInboxStateEntity();
+        builder.AddOutboxMessageEntity();
+        builder.AddOutboxStateEntity();
     }
 
     /// <summary>

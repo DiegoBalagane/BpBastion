@@ -22,6 +22,13 @@ internal sealed class UserDataEraser(BpDbContext db) : IUserDataEraser
         await db.MeasurementDays.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM bp.ReadingRevision WHERE UserId = {userId.Value}", cancellationToken);
         await db.Alerts.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        // Undelivered integration events about the user (ADR 0018): every contract carries the owner's id in its JSON
+        // body (the envelope formatting may vary, so match the id alone). Delivered rows are already gone; messages
+        // already in RabbitMQ are out of reach here.
+        var ownerPattern = $"%{userId.Value:D}%";
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DELETE FROM bp.OutboxMessage WHERE Body LIKE {ownerPattern}", cancellationToken);
         await db.UserSettings.Where(s => s.Id == userId).ExecuteDeleteAsync(cancellationToken); // thresholds cascade
         db.ChangeTracker.Clear();
     }
