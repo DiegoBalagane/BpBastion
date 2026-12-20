@@ -12,6 +12,12 @@ public interface IAlertRepository
     Task<IReadOnlyList<AlertView>> ListAsync(UserId userId, AlertStatus? status, int limit, CancellationToken cancellationToken);
 
     /// <summary>
+    /// One grouped query for the detector comparison: non-withdrawn alerts of the user whose window ends in
+    /// <c>[rangeStart, rangeEnd]</c>, counted per (day, detector, severity).
+    /// </summary>
+    Task<IReadOnlyList<AlertDayFlag>> ListDayFlagsAsync(UserId userId, DateOnly rangeStart, DateOnly rangeEnd, CancellationToken cancellationToken);
+
+    /// <summary>
     /// BR-13: stores the alerts whose dedup key is not stored yet and returns how many were new. Safe under
     /// concurrent callers: a unique-key violation means another caller stored the same alert and is ignored.
     /// </summary>

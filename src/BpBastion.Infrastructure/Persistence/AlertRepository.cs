@@ -36,6 +36,23 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
         return [.. alerts.Select(AlertView.From)];
     }
 
+    public async Task<IReadOnlyList<AlertDayFlag>> ListDayFlagsAsync(
+        UserId userId,
+        DateOnly rangeStart,
+        DateOnly rangeEnd,
+        CancellationToken cancellationToken)
+    {
+        var rows = await db.Alerts.AsNoTracking()
+            .Where(a => a.UserId == userId
+                && a.WindowTo >= rangeStart
+                && a.WindowTo <= rangeEnd
+                && a.Status != AlertStatus.Superseded)
+            .GroupBy(a => new { a.WindowTo, a.DetectorId, a.Severity })
+            .Select(g => new { g.Key.WindowTo, g.Key.DetectorId, g.Key.Severity, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new AlertDayFlag(r.WindowTo, r.DetectorId, r.Severity, r.Count))];
+    }
+
     public async Task<(int Superseded, int Reopened)> ReconcileAsync(
         UserId userId,
         DateOnly rangeStart,

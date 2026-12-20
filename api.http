@@ -143,3 +143,7 @@ Authorization: {{auth}}
 Content-Type: application/json
 
 { "days": 90 }
+
+### S09b: detector comparison matrix (which detector flagged which day; a day = the last day of an alert's window; superseded alerts excluded)
+GET {{host}}/api/analysis/detector-comparison?from=2026-09-21&to=2026-12-19
+Authorization: {{auth}}
