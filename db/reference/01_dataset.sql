@@ -8,6 +8,8 @@ BEGIN TRANSACTION;
 
 DELETE FROM bp.MeasurementDay
 WHERE UserId IN ('f1f1f1f1-0000-4000-8000-00000000000a', 'f1f1f1f1-0000-4000-8000-00000000000b');
+DELETE FROM bp.Alert
+WHERE UserId IN ('f1f1f1f1-0000-4000-8000-00000000000a', 'f1f1f1f1-0000-4000-8000-00000000000b');
 
 DECLARE @Fixture TABLE (
     UserId uniqueidentifier NOT NULL, LocalDate date NOT NULL, Slot tinyint NOT NULL, Ordinal int NOT NULL,
@@ -69,6 +71,18 @@ SELECT ReadingId, SessionId, Systolic, Diastolic, Pulse,
        DATEADD(minute, Ordinal - 1, DATEADD(hour, CASE Slot WHEN 1 THEN 6 ELSE 19 END, CAST(LocalDate AS datetime2(3)))),
        Ordinal, 0, NULL
 FROM @Fixture;
+
+-- Alerts for the report procedure (S07b): open, acknowledged, superseded, boundary overlaps, another user.
+INSERT INTO bp.Alert (Id, UserId, DetectorId, Type, Severity, Status, WindowFrom, WindowTo, OccurredAtUtc, CreatedAtUtc, AcknowledgedAtUtc, Explanation, Evidence, DedupKey)
+VALUES
+    ('00000004-0000-0000-0000-000000000001', 'f1f1f1f1-0000-4000-8000-00000000000a', 'critical-threshold', 1, 3, 1, '2026-11-03', '2026-11-03', '2026-11-03 06:00:00', '2026-11-03 06:00:00', NULL, N'Alert A1 critical', N'{}', 'fixture-1'),
+    ('00000004-0000-0000-0000-000000000002', 'f1f1f1f1-0000-4000-8000-00000000000a', 'elevated-streak', 2, 2, 2, '2026-11-02', '2026-11-04', '2026-11-04 07:30:00', '2026-11-04 07:30:00', '2026-11-04 07:30:00', N'Alert A2 streak acknowledged', N'{}', 'fixture-2'),
+    ('00000004-0000-0000-0000-000000000003', 'f1f1f1f1-0000-4000-8000-00000000000a', 'jump-vs-baseline', 3, 2, 3, '2026-11-06', '2026-11-06', '2026-11-06 07:00:00', '2026-11-06 07:00:00', NULL, N'Alert A3 superseded (never reported)', N'{}', 'fixture-3'),
+    ('00000004-0000-0000-0000-000000000004', 'f1f1f1f1-0000-4000-8000-00000000000a', 'jump-vs-baseline', 3, 1, 1, '2026-10-30', '2026-11-02', '2026-11-02 06:00:00', '2026-11-02 06:00:00', NULL, N'Alert A4 overlaps the range start', N'{}', 'fixture-4'),
+    ('00000004-0000-0000-0000-000000000005', 'f1f1f1f1-0000-4000-8000-00000000000a', 'elevated-streak', 2, 2, 1, '2026-11-13', '2026-11-14', '2026-11-14 07:00:00', '2026-11-14 07:00:00', NULL, N'Alert A5 overlaps the range end', N'{}', 'fixture-5'),
+    ('00000004-0000-0000-0000-000000000006', 'f1f1f1f1-0000-4000-8000-00000000000a', 'jump-vs-baseline', 3, 1, 1, '2026-11-14', '2026-11-15', '2026-11-15 07:00:00', '2026-11-15 07:00:00', NULL, N'Alert A6 outside the range', N'{}', 'fixture-6'),
+    ('00000004-0000-0000-0000-000000000007', 'f1f1f1f1-0000-4000-8000-00000000000b', 'critical-threshold', 1, 3, 1, '2026-11-03', '2026-11-03', '2026-11-03 06:00:00', '2026-11-03 06:00:00', NULL, N'Alert B1 other user', N'{}', 'fixture-7')
+;
 
 COMMIT TRANSACTION;
 

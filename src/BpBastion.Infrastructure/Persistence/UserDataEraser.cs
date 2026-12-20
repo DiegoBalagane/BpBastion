@@ -1,4 +1,5 @@
 using BpBastion.Application.Privacy;
+using BpBastion.Application.Reports;
 using BpBastion.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,7 @@ namespace BpBastion.Infrastructure.Persistence;
 /// the reading revisions kept by trigger (ADR 0017) are deleted explicitly.
 /// Runs inside the caller's transaction.
 /// </summary>
-internal sealed class UserDataEraser(BpDbContext db) : IUserDataEraser
+internal sealed class UserDataEraser(BpDbContext db, IReportStorage reportFiles) : IUserDataEraser
 {
     public async Task EraseAsync(UserId userId, CancellationToken cancellationToken)
     {
@@ -17,6 +18,10 @@ internal sealed class UserDataEraser(BpDbContext db) : IUserDataEraser
         {
             throw new ArgumentException("User id must not be empty.", nameof(userId));
         }
+
+        // Report files (PDFs and data snapshots) first: they are derived and can be regenerated, so losing them to a
+        // failed database step is harmless, while leaving them behind after a successful erasure would not be.
+        await reportFiles.DeleteAllForUserAsync(userId, cancellationToken);
 
         // Deleting readings fires trg_Reading_Revision, which files them as revisions; the revisions go last.
         await db.MeasurementDays.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken);

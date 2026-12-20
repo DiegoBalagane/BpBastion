@@ -131,6 +131,7 @@ Content-Type: application/json
 GET {{host}}/api/reports/0194a000-0000-7000-8000-00000000a001
 Authorization: {{auth}}
 
-### Download: 409 reports.not_ready until S07b stores the PDF
+### Download (S07b): 200 application/pdf attachment for the owner once the report is completed;
+### 409 reports.not_ready before that, 404 for another user's or an unknown id
 GET {{host}}/api/reports/0194a000-0000-7000-8000-00000000a001/download
 Authorization: {{auth}}

@@ -28,6 +28,8 @@
     <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="3.22.14" />
     <!-- S06b: SMTP client (MailKit and its MimeKit dependency are MIT). -->
     <PackageVersion Include="MailKit" Version="5.1.1" />
+    <!-- S07b: PDF rendering. QuestPDF Community License v3 (individual / OSI-open-source use, free), see ADR 0023. -->
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
 </Project>

@@ -53,6 +53,9 @@ public interface IReportRequests
 
     /// <summary>The report if it exists and belongs to <paramref name="userId"/>; otherwise null.</summary>
     Task<ReportStatusView?> FindAsync(UserId userId, Guid reportId, CancellationToken cancellationToken);
+
+    /// <summary>Storage key of the rendered PDF if the report exists, belongs to <paramref name="userId"/> and is completed; otherwise null.</summary>
+    Task<string?> FindPdfKeyAsync(UserId userId, Guid reportId, CancellationToken cancellationToken);
 }
 
 /// <summary>Configurable bound of the report range.</summary>

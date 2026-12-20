@@ -2,8 +2,9 @@ using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
 using BpBastion.Infrastructure.Reports;
+using BpBastion.Infrastructure.Reports.Storage;
 using BpBastion.Worker.Consumers;
-using BpBastion.Worker.Consumers.ReportStubs;
+using BpBastion.Worker.Consumers.Reports;
 using BpBastion.Worker.Health;
 using MassTransit;
 using Microsoft.AspNetCore.Builder;
@@ -40,10 +41,9 @@ builder.Services.AddQuartz(q =>
 });
 builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
-// Doctor report saga (spec 5.4.B, ADR 0022) and its TEMPORARY step stubs (S07a; S07b replaces them).
+// Doctor report saga (spec 5.4.B, ADR 0022) and its three steps (ADR 0023): data collector, PDF renderer, e-mail sender.
 builder.Services.AddSingleton(ReportOptions.Load(builder.Configuration));
-var reportStubs = ReportStubOptions.Load(builder.Configuration, builder.Environment.IsDevelopment());
-builder.Services.AddSingleton(reportStubs);
+builder.Services.AddReportSteps(builder.Configuration, builder.Environment.IsDevelopment());
 
 builder.Services.AddBpMessaging(
     builder.Configuration,
@@ -51,12 +51,9 @@ builder.Services.AddBpMessaging(
     (x, _) =>
     {
         x.AddReportSaga();
-        if (reportStubs.Enabled)
-        {
-            x.AddConsumer<CollectReportDataStubConsumer, CollectReportDataStubDefinition>();
-            x.AddConsumer<RenderReportPdfStubConsumer, RenderReportPdfStubDefinition>();
-            x.AddConsumer<SendReportEmailStubConsumer, SendReportEmailStubDefinition>();
-        }
+        x.AddConsumer<CollectReportDataConsumer, CollectReportDataConsumerDefinition>();
+        x.AddConsumer<RenderReportPdfConsumer, RenderReportPdfConsumerDefinition>();
+        x.AddConsumer<SendReportEmailConsumer, SendReportEmailConsumerDefinition>();
 
         x.AddPublishMessageScheduler();
         x.AddQuartzConsumers(o =>
@@ -70,7 +67,9 @@ builder.Services.AddBpMessaging(
     },
     (_, cfg) => cfg.UsePublishMessageScheduler());
 
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
+    .AddCheck<ReportStorageHealthCheck>("report-storage", tags: ["ready"]);
 
 var app = builder.Build();
 

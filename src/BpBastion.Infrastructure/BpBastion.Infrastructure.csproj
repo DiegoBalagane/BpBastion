@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="Dapper" />
     <PackageReference Include="MailKit" />
+    <PackageReference Include="QuestPDF" />
     <PackageReference Include="MassTransit.EntityFrameworkCore" />
     <PackageReference Include="MassTransit.RabbitMQ" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
