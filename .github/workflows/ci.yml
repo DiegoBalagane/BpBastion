@@ -4,22 +4,158 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Weekly: new advisories appear without a commit, so the audit gates run on a timer too.
+    - cron: "17 5 * * 1"
 
+# Least privilege: every job only reads the repository. Nothing here pushes, comments or publishes.
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
 jobs:
   backend:
+    name: backend (build, test, vulnerable packages)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Restore
         run: dotnet restore
-      - name: Build
+      - name: Build (warnings are errors)
         run: dotnet build -c Release --no-restore
+      # Testcontainers starts SQL Server and RabbitMQ through the Docker daemon that ubuntu runners provide.
+      # With no test project yet (they arrive in S13) this step passes without running anything.
       - name: Test
         run: dotnet test -c Release --no-build --verbosity normal
-      # Frontend steps (npm ci, lint, build) are added when web/ exists.
+      # Policy: a known vulnerability in any direct or transitive package FAILS the build (the same stance as
+      # NuGet audit with warnings-as-errors at restore). `dotnet list package` always exits 0, so the output is checked.
+      - name: Vulnerable NuGet packages (fail)
+        run: |
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found (see the log above)."
+            exit 1
+          fi
+
+  frontend:
+    name: frontend (lint, types, build, test, audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      # Vitest arrives with the tests in S13; until a "test" script exists this is a no-op.
+      - run: npm test --if-present
+      # Policy: production dependencies with a HIGH or CRITICAL advisory fail the build; lower severities are printed
+      # as warnings and handled through Dependabot. Dev tooling is out of scope (it never ships).
+      - name: npm audit, production dependencies (fail on high)
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit, all severities (warning only)
+        run: npm audit --omit=dev || echo "::warning::npm audit reports advisories below the failure threshold."
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # whole history: a secret removed in a later commit is still leaked
+          persist-credentials: false
+      - name: gitleaks (full history)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 \
+            git /repo --redact --no-banner --verbose
+
+  images:
+    name: docker images (build only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: .
+            file: deploy/docker/api.Dockerfile
+          - name: worker
+            context: .
+            file: deploy/docker/worker.Dockerfile
+          - name: web
+            context: web
+            file: web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }} (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          tags: bpbastion/${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  stack:
+    name: compose stack (healthy, front door answers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [images]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Starting from .env.example also proves the example is complete.
+      - name: Create deploy/.env from the example
+        run: cp deploy/.env.example deploy/.env
+      - name: Start the stack and wait for every healthcheck
+        run: docker compose -f deploy/docker-compose.yml up -d --build --wait --wait-timeout 420
+      - name: Smoke (SPA, API behind the proxy, dev surface closed)
+        run: |
+          set -eu
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/settings)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST 'http://localhost/api/dev/seed?scenario=stable')" = 404
+          curl -sI http://localhost/ | grep -i '^content-security-policy:'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs --no-color --tail 200
+      - name: Tear down
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml down -v

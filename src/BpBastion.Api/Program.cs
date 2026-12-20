@@ -20,6 +20,7 @@ using BpBastion.Infrastructure.Observability;
 using BpBastion.Infrastructure.Reports;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Routing;
 
@@ -120,13 +121,37 @@ builder.Services.AddScoped<DeleteAccountHandler>();
 
 builder.AddApiHardening();
 
+// Packaging (S12, ADR 0029): the container stack runs the Production environment behind an HTTP reverse proxy, so these
+// switches are explicit configuration instead of being tied to the environment name.
+var migrateOnStartup = builder.Configuration.GetValue("Database:MigrateOnStartup", isDevelopment);
+var redirectToHttps = builder.Configuration.GetValue("Hosting:RedirectToHttps", !isDevelopment);
+var trustedProxyNetwork = builder.Configuration["ForwardedHeaders:TrustedNetwork"];
+if (!string.IsNullOrWhiteSpace(trustedProxyNetwork))
+{
+    // Only the named network may set X-Forwarded-*; otherwise the per-IP rate limits would see the proxy's address.
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(trustedProxyNetwork));
+        options.ForwardLimit = 1;
+    });
+}
+
 var app = builder.Build();
 
-if (isDevelopment)
+if (!string.IsNullOrWhiteSpace(trustedProxyNetwork))
+{
+    app.UseForwardedHeaders();
+}
+
+if (migrateOnStartup)
 {
     await app.Services.MigrateDatabaseAsync();
 }
-else
+
+if (redirectToHttps)
 {
     app.UseHsts();
     app.UseHttpsRedirection();
