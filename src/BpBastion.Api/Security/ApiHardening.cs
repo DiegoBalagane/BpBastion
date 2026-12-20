@@ -40,11 +40,12 @@ internal static class ApiHardening
             }
         }
 
-        // No configured origin = no cross-origin access at all. Bearer tokens, so no credentialed requests.
+        // No configured origin = no cross-origin access at all. Credentials (the refresh cookie) are allowed only for the explicit origins.
         builder.Services.AddCors(options => options.AddPolicy(CorsPolicy, policy => policy
             .WithOrigins(origins)
             .WithMethods("GET", "POST", "PUT", "DELETE")
-            .WithHeaders("Content-Type", "Authorization")
+            .WithHeaders("Content-Type", "Authorization", AuthEndpoints.CsrfHeader)
+            .AllowCredentials()
             .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
 
         var permitLimit = builder.Configuration.GetValue("RateLimiting:Writes:PermitLimit", 30);
@@ -65,6 +66,11 @@ internal static class ApiHardening
                     QueueLimit = 0,
                 });
             });
+            var authPermits = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 10);
+            var authWindow = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:Auth:WindowSeconds", 60));
+            options.AddPolicy(AuthEndpoints.AuthRateLimitPolicy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                "auth-ip:" + httpContext.Connection.RemoteIpAddress,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermits, Window = authWindow, QueueLimit = 0 }));
             options.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

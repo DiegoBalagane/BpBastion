@@ -7,6 +7,8 @@ using BpBastion.Api.Security;
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Analysis;
 using BpBastion.Application.Measurements;
+using BpBastion.Application.Privacy;
+using BpBastion.Application.Settings;
 using BpBastion.Application.Statistics;
 using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Measurements;
@@ -80,35 +82,16 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-var authentication = builder.Services.AddAuthentication(
-    isDevelopment ? DevAuthenticationHandler.SchemeName : UnauthenticatedHandler.SchemeName);
+builder.AddBpAuthentication();
 if (isDevelopment)
 {
-    var devUserId = builder.Configuration.GetValue<Guid>("DevAuth:UserId");
-    if (devUserId == Guid.Empty)
-    {
-        throw new InvalidOperationException("DevAuth:UserId must be set to a non-empty GUID in Development.");
-    }
-
-    authentication.AddScheme<DevAuthenticationOptions, DevAuthenticationHandler>(
-        DevAuthenticationHandler.SchemeName,
-        options => options.UserId = devUserId);
     builder.Services.AddOpenApi();
     builder.Services.AddScoped<DevSeedService>();
 }
-else
-{
-    authentication.AddScheme<AuthenticationSchemeOptions, UnauthenticatedHandler>(UnauthenticatedHandler.SchemeName, null);
-}
 
-// Every endpoint is protected unless it opts out; the caller must also carry a valid user id.
-var authenticatedPolicy = new AuthorizationPolicyBuilder()
-    .RequireAuthenticatedUser()
-    .RequireAssertion(context => CurrentUser.TryGetUserId(context.User, out _))
-    .Build();
-builder.Services.AddAuthorizationBuilder()
-    .SetDefaultPolicy(authenticatedPolicy)
-    .SetFallbackPolicy(authenticatedPolicy);
+builder.Services.AddScoped<GetSettingsHandler>();
+builder.Services.AddScoped<UpdateSettingsHandler>();
+builder.Services.AddScoped<DeleteAccountHandler>();
 
 builder.AddApiHardening();
 
@@ -135,6 +118,9 @@ app.UseAuthorization();
 app.MapMeasurementEndpoints();
 app.MapStatsEndpoints();
 app.MapAlertEndpoints();
+app.MapAuthEndpoints();
+app.MapSettingsEndpoints();
+app.MapMeEndpoints();
 
 if (isDevelopment)
 {

@@ -12,7 +12,7 @@ internal readonly record struct CurrentUser(UserId Id)
     public static bool TryGetUserId(ClaimsPrincipal principal, out UserId userId)
     {
         ArgumentNullException.ThrowIfNull(principal);
-        var raw = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        var raw = principal.FindFirstValue("sub") ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
         if (Guid.TryParse(raw, out var guid) && guid != Guid.Empty)
         {
             userId = new UserId(guid);

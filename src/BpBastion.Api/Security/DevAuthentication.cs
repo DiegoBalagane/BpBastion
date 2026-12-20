@@ -12,7 +12,7 @@ internal sealed class DevAuthenticationOptions : AuthenticationSchemeOptions
 }
 
 /// <summary>
-/// Development-only scheme (S03; replaced by JWT in S10a). A request that sends <c>Authorization: DevAuth</c>
+/// Development-only scheme (S03; since S10a only behind DevAuth:Enabled, next to the real JWT scheme). A request that sends <c>Authorization: DevAuth</c>
 /// becomes the single fixed test user from configuration; anything else stays anonymous (401).
 /// The identity never comes from the request, so there is nothing to spoof.
 /// </summary>
@@ -43,19 +43,4 @@ internal sealed class DevAuthenticationHandler(
         Response.Headers.WWWAuthenticate = SchemeName;
         return base.HandleChallengeAsync(properties);
     }
-}
-
-/// <summary>
-/// Fail-closed placeholder outside Development: no caller can authenticate until real JWT auth exists (S10a),
-/// so every protected endpoint answers 401 instead of failing with a configuration error.
-/// </summary>
-internal sealed class UnauthenticatedHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-{
-    public const string SchemeName = "Unauthenticated";
-
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
-        Task.FromResult(AuthenticateResult.NoResult());
 }
