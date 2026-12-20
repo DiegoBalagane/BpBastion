@@ -12,6 +12,7 @@ Home blood-pressure tracker (modular monolith, .NET 10, SQL Server, RabbitMQ). T
 - **Scope discipline:** implement only what the current session lists; every abstraction must trace to a BR-*/NFR-* in the spec. Change only the code you must (diffs, no reformatting of untouched code). A change touching more than 2 files requires a 3-point plan first.
 - **Dependencies:** pre-approved per session are the NuGet/npm packages the spec names for that session and the EF migrations that session needs. Any other new dependency or schema change → ask the owner first. Only free/open-source licenses are acceptable; check the license of every new dependency.
 - **Questions:** ask the owner ONE short question when blocked on a key fact; do not write variants.
+- **Per-user data:** any session that adds per-user data (tables, files, saga rows, outbox rows tied to a user) MUST extend `/api/me/export` and `/api/me` delete in the same session and add the table to the registry in `docs/privacy.md`.
 - **Docs:** English; a short ADR in `docs/adr/` for every non-obvious decision (what, why, alternatives).
 
 ## Session protocol
@@ -94,3 +95,10 @@ Every session ends with:
 - **S05c amendment (2026-12-19):** jump needs also `MinimumAbsoluteDeviation` (15 mmHg) so `stable` gives 0 alerts; new status `Superseded` withdraws an Open alert that a later analysis no longer finds (corrections/removals), reopens it if found again (migration `AlertSuperseded`, ADR 0015 amendment).
 - **Open issues:** the in-process analysis runs after the commit, so its failure is a 500 with the reading stored; three parallel seeds of one user made one fail in the purge `DELETE` (cause not analysed, dev-only); `missing-slot` (Quartz), ML detectors, `AlertRaised` message and the detector-comparison endpoint come later.
 - **How to run:** as in S03; seed a scenario, then `GET /api/alerts` (see `api.http`). Options: `Analysis:ElevatedStreak:Length`, `Analysis:JumpVsBaseline:{BaselineDays,MinimumSessions,ZScoreThreshold,MinimumStandardDeviation}`.
+
+### 2026-12-20 – S10a identity, settings, GDPR
+
+- **Exists:** ASP.NET Core Identity in `BpDbContext` (schema `auth`, seeded `Admin` role, policy `Admin`), `AccountService` (register, login, rotating refresh tokens stored as SHA-256 with family reuse detection, lockout, uniform errors), JWT issuing/validation in the Api (`Jwt` options validated at startup, per-request security-stamp check), `/api/auth/{register,login,refresh,logout}` with HttpOnly/Secure/SameSite=Strict cookie + `X-BP-CSRF` header, per-IP auth rate limit, `GET|PUT /api/settings` (IANA zone, slots, grace, threshold safe bounds, reminder opt-out, display name, e-mail), `GET /api/me/export` (streamed), `DELETE /api/me` (password re-auth, one transaction). `docs/privacy.md` registry.
+- **Decisions:** ADR 0016 (auth), ADR 0017 (BR-14 history moved from system versioning to trigger-kept `bp.ReadingRevision` because schema-bound views block `SYSTEM_VERSIONING = OFF`; `bp.Reading.UserId` added; migration `IdentityAndErasure` is irreversible). New packages (MIT): Identity.EntityFrameworkCore, Authentication.JwtBearer 10.0.16; EF Core and Bcl.Cryptography bumped/pinned to 10.0.16 (NU1902/NU1903).
+- **Open issues:** no e-mail confirmation or password reset; DevAuth stays on in Development (`DevAuth:Enabled`); granting `Admin` is a manual SQL step; forwarded headers not configured for the IP rate limit; access tokens outlive logout by up to 10 min; saved thresholds are not yet consumed by the detectors; `TimeOnly` is exchanged as `HH:mm:ss`.
+- **How to run:** as in S03 plus `Jwt:SigningKey` (>= 32 bytes; optional in Development) via env or user-secrets; register at `POST /api/auth/register`, log in, send `Authorization: Bearer <token>`.
