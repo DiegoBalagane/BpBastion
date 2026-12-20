@@ -1,5 +1,6 @@
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Messaging;
+using BpBastion.Infrastructure.Notifications;
 using BpBastion.Worker.Consumers;
 using BpBastion.Worker.Health;
 using MassTransit;
@@ -12,6 +13,7 @@ using Quartz;
 var builder = WebApplication.CreateSlimBuilder(args);
 
 builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsDevelopment());
 var connectionString = builder.Configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
     ?? throw new InvalidOperationException($"Connection string '{DependencyInjection.ConnectionStringName}' is not configured.");
 
@@ -48,7 +50,8 @@ builder.Services.AddBpMessaging(
             o.PrefetchCount = 32;
             o.ConcurrentMessageLimit = 8;
         });
-        x.AddConsumer<AlertRaisedLoggingConsumer, AlertRaisedLoggingConsumerDefinition>();
+        x.AddConsumer<SendAlertNotificationConsumer, SendAlertNotificationConsumerDefinition>();
+        x.AddConsumer<SendCriticalAlertNotificationConsumer, SendCriticalAlertNotificationConsumerDefinition>();
     },
     (_, cfg) => cfg.UsePublishMessageScheduler());
 

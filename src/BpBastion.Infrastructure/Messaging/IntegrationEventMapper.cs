@@ -1,3 +1,5 @@
+using BpBastion.Contracts.Alerts;
+using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Common;
 using MassTransit;
 using DomainAlertRaised = BpBastion.Domain.Analysis.AlertRaised;
@@ -18,6 +20,20 @@ internal static class IntegrationEventMapper
         switch (domainEvent)
         {
             case DomainAlertRaised e:
+                // Critical alerts get their own message type (own exchange, own queue, ADR 0021).
+                if (e.Severity == AnomalySeverity.Critical)
+                {
+                    var critical = new CriticalAlertRaised(
+                        e.AlertId.Value,
+                        e.UserId.Value,
+                        e.DetectorId.Value,
+                        e.Severity.ToString(),
+                        e.WindowFrom,
+                        e.WindowTo,
+                        e.OccurredAtUtc);
+                    return publisher.Publish(critical, context => context.MessageId = e.AlertId.Value, cancellationToken);
+                }
+
                 var message = new IntegrationAlertRaised(
                     e.AlertId.Value,
                     e.UserId.Value,
