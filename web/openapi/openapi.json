@@ -1,0 +1,1905 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "BpBastion.Api | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5103/"
+    }
+  ],
+  "paths": {
+    "/api/readings": {
+      "post": {
+        "tags": [
+          "Readings"
+        ],
+        "operationId": "RecordReading",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReadingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedReading"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readings/{id}": {
+      "put": {
+        "tags": [
+          "Readings"
+        ],
+        "operationId": "CorrectReading",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectReadingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Readings"
+        ],
+        "operationId": "RemoveReading",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/days/{date}": {
+      "get": {
+        "tags": [
+          "Days"
+        ],
+        "operationId": "GetDay",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/summary": {
+      "get": {
+        "tags": [
+          "Stats"
+        ],
+        "operationId": "GetStatsSummary",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsSummaryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/variability": {
+      "get": {
+        "tags": [
+          "Stats"
+        ],
+        "operationId": "GetStatsVariability",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariabilityView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "operationId": "ListAlerts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Alerts"
+        ],
+        "operationId": "AcknowledgeAlert",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "Refresh",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "Logout",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "GetSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "UpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "ExportMyData",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "delete": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "DeleteMyAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dev/seed": {
+      "post": {
+        "tags": [
+          "Dev"
+        ],
+        "operationId": "DevSeed",
+        "parameters": [
+          {
+            "name": "scenario",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevSeedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccessTokenResponse": {
+        "required": [
+          "accessToken",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AlertStatus": {
+        "enum": [
+          "open",
+          "acknowledged",
+          "superseded"
+        ]
+      },
+      "AlertView": {
+        "required": [
+          "id",
+          "detectorId",
+          "type",
+          "severity",
+          "status",
+          "windowFrom",
+          "windowTo",
+          "occurredAtUtc",
+          "createdAtUtc",
+          "acknowledgedAtUtc",
+          "explanation",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "detectorId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AnomalyType"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AnomalySeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertStatus"
+          },
+          "windowFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "occurredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acknowledgedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnomalySeverity": {
+        "enum": [
+          "info",
+          "warning",
+          "critical"
+        ]
+      },
+      "AnomalyType": {
+        "enum": [
+          "criticalReading",
+          "elevatedStreak",
+          "jumpVsBaseline",
+          "missingSlot",
+          "spike",
+          "changePoint"
+        ]
+      },
+      "ClassDistributionView": {
+        "required": [
+          "normal",
+          "borderline",
+          "elevated"
+        ],
+        "type": "object",
+        "properties": {
+          "normal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "borderline": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elevated": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CorrectReadingRequest": {
+        "required": [
+          "systolic",
+          "diastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "systolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DayPoint": {
+        "required": [
+          "date",
+          "systolic",
+          "diastolic",
+          "rollingDayCount",
+          "rollingSpanDays",
+          "rollingSystolic",
+          "rollingDiastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "systolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "diastolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "rollingDayCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rollingSpanDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rollingSystolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "rollingDiastolic": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DayView": {
+        "required": [
+          "date",
+          "timeZone",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotView"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteAccountRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DevSeedResult": {
+        "required": [
+          "scenario",
+          "userId",
+          "from",
+          "to",
+          "daysReplaced",
+          "readingsWritten",
+          "alertsRaised"
+        ],
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysReplaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readingsWritten": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alertsRaised": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HistoryView": {
+        "required": [
+          "from",
+          "to",
+          "sessions",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionPoint"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayPoint"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HomeAverageView": {
+        "required": [
+          "windowStart",
+          "windowEnd",
+          "excludedDate",
+          "daysWithData",
+          "readingCount",
+          "includedReadingCount",
+          "completeness",
+          "isPreliminary",
+          "systolic",
+          "diastolic",
+          "pulse",
+          "pulsePressure",
+          "classification"
+        ],
+        "type": "object",
+        "properties": {
+          "windowStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "excludedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "daysWithData": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "includedReadingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completeness": {
+            "type": "number",
+            "format": "double"
+          },
+          "isPreliminary": {
+            "type": "boolean"
+          },
+          "systolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "diastolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulsePressure": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "classification": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingClassification"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PercentilesView": {
+        "required": [
+          "sessionCount",
+          "systolic",
+          "diastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PercentileTriple"
+              }
+            ]
+          },
+          "diastolic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PercentileTriple"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PercentileTriple": {
+        "required": [
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "type": "object",
+        "properties": {
+          "p10": {
+            "type": "number",
+            "format": "double"
+          },
+          "p50": {
+            "type": "number",
+            "format": "double"
+          },
+          "p90": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RangeStatsView": {
+        "required": [
+          "daysWithData",
+          "sessionCount",
+          "readingCount",
+          "systolic",
+          "diastolic",
+          "pulse",
+          "pulsePressure",
+          "daysWithBothSlots",
+          "morningEveningSystolicDiff",
+          "morningEveningDiastolicDiff"
+        ],
+        "type": "object",
+        "properties": {
+          "daysWithData": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "diastolic": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulsePressure": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "daysWithBothSlots": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "morningEveningSystolicDiff": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "morningEveningDiastolicDiff": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadingClassification": {
+        "enum": [
+          "normal",
+          "borderline",
+          "elevated",
+          null
+        ]
+      },
+      "ReadingId": {},
+      "ReadingView": {
+        "required": [
+          "id",
+          "systolic",
+          "diastolic",
+          "pulse",
+          "note",
+          "measuredAtUtc",
+          "isBackfilled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ReadingId"
+          },
+          "systolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "measuredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isBackfilled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordedReading": {
+        "required": [
+          "readingId",
+          "date",
+          "slot",
+          "measuredAtUtc",
+          "isBackfilled"
+        ],
+        "type": "object",
+        "properties": {
+          "readingId": {
+            "$ref": "#/components/schemas/ReadingId"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "measuredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isBackfilled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordReadingRequest": {
+        "required": [
+          "date",
+          "slot",
+          "systolic",
+          "diastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "systolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolic": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterRequest": {
+        "required": [
+          "email",
+          "displayName",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionAverageView": {
+        "required": [
+          "systolic",
+          "diastolic",
+          "pulse",
+          "pulsePressure"
+        ],
+        "type": "object",
+        "properties": {
+          "systolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "diastolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulsePressure": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionPoint": {
+        "required": [
+          "date",
+          "slot",
+          "readingCount",
+          "systolic",
+          "diastolic",
+          "pulse",
+          "pulsePressure"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "readingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "diastolic": {
+            "type": "number",
+            "format": "double"
+          },
+          "pulse": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pulsePressure": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingsView": {
+        "required": [
+          "timeZoneId",
+          "morningSlotTime",
+          "eveningSlotTime",
+          "graceMinutes",
+          "thresholds",
+          "reminderOptOut",
+          "displayName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZoneId": {
+            "type": "string"
+          },
+          "morningSlotTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "eveningSlotTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "graceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsDto"
+          },
+          "reminderOptOut": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Slot": {
+        "enum": [
+          "morning",
+          "evening"
+        ]
+      },
+      "SlotStatus": {
+        "enum": [
+          "missing",
+          "done",
+          "overdue"
+        ]
+      },
+      "SlotView": {
+        "required": [
+          "slot",
+          "status",
+          "slotTime",
+          "overdueAfter",
+          "average",
+          "readings"
+        ],
+        "type": "object",
+        "properties": {
+          "slot": {
+            "$ref": "#/components/schemas/Slot"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SlotStatus"
+          },
+          "slotTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "overdueAfter": {
+            "type": "string",
+            "format": "time"
+          },
+          "average": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionAverageView"
+              }
+            ]
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingView"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "StatsSummaryView": {
+        "required": [
+          "from",
+          "to",
+          "range",
+          "last7Days",
+          "last30Days",
+          "classes",
+          "percentiles"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "range": {
+            "$ref": "#/components/schemas/RangeStatsView"
+          },
+          "last7Days": {
+            "$ref": "#/components/schemas/HomeAverageView"
+          },
+          "last30Days": {
+            "$ref": "#/components/schemas/HomeAverageView"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/ClassDistributionView"
+          },
+          "percentiles": {
+            "$ref": "#/components/schemas/PercentilesView"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThresholdsDto": {
+        "required": [
+          "normalSystolicBelow",
+          "normalDiastolicBelow",
+          "elevatedSystolicFrom",
+          "elevatedDiastolicFrom",
+          "criticalSystolicFrom",
+          "criticalDiastolicFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "normalSystolicBelow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "normalDiastolicBelow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elevatedSystolicFrom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elevatedDiastolicFrom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criticalSystolicFrom": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criticalDiastolicFrom": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateSettingsRequest": {
+        "required": [
+          "timeZoneId",
+          "morningSlotTime",
+          "eveningSlotTime",
+          "graceMinutes",
+          "thresholds",
+          "reminderOptOut",
+          "displayName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZoneId": {
+            "type": "string"
+          },
+          "morningSlotTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "eveningSlotTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "graceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsDto"
+          },
+          "reminderOptOut": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "currentPassword": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VariabilityIndices": {
+        "required": [
+          "sd",
+          "cv",
+          "arv"
+        ],
+        "type": "object",
+        "properties": {
+          "sd": {
+            "type": "number",
+            "format": "double"
+          },
+          "cv": {
+            "type": "number",
+            "format": "double"
+          },
+          "arv": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VariabilityStatus": {
+        "enum": [
+          "ok",
+          "insufficientData"
+        ]
+      },
+      "VariabilityView": {
+        "required": [
+          "from",
+          "to",
+          "status",
+          "daysWithData",
+          "minimumDays",
+          "missingDays",
+          "systolic",
+          "diastolic"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VariabilityStatus"
+          },
+          "daysWithData": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missingDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VariabilityIndices"
+              }
+            ]
+          },
+          "diastolic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VariabilityIndices"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Readings"
+    },
+    {
+      "name": "Days"
+    },
+    {
+      "name": "History"
+    },
+    {
+      "name": "Stats"
+    },
+    {
+      "name": "Alerts"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Settings"
+    },
+    {
+      "name": "Privacy"
+    },
+    {
+      "name": "Dev"
+    }
+  ]
+}
