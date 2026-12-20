@@ -366,6 +366,54 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                     b.ToTable("RefreshToken", "auth");
                 });
 
+            modelBuilder.Entity("BpBastion.Infrastructure.Reminders.ReminderSent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte>("Slot")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "LocalDate", "Slot")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ReminderSent_UserId_LocalDate_Slot");
+
+                    b.ToTable("ReminderSent", "bp", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReminderSent_Slot", "[Slot] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("BpBastion.Infrastructure.Reminders.TimeZoneMapEntry", b =>
+                {
+                    b.Property<string>("IanaId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("WindowsId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("IanaId");
+
+                    b.ToTable("TimeZoneMap", "bp");
+                });
+
             modelBuilder.Entity("BpBastion.Infrastructure.Reports.ReportSagaState", b =>
                 {
                     b.Property<Guid>("CorrelationId")

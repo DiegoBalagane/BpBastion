@@ -9,6 +9,7 @@ Checks for the read-side objects in `db/migrations-sql` (ADR 0012, ADR 0013). Th
 | `02_expected.sql` | Generated. Expected values in temp tables. |
 | `03_compare.sql` | Prints PASS/FAIL per object and THROWs on any failure. |
 | `04_report_call.sql`, `verify_report.mjs` | S07b: calls `bp.usp_GetDoctorReportData` for six cases; the script parses the five result sets and compares them with values computed in JavaScript (`node db/reference/verify_report.mjs [database] [container]`, needs Docker, reads the SA password from `deploy/.env`, prints PASS/FAIL, exit code 1 on failure). Run `01_dataset.sql` is done by the script itself. |
+| `verify_missing_slots.mjs` | S08: builds its own fixture users (zones, slot times, grace, opt-out, sessions, reminders, late registration), calls `bp.usp_GetMissingSlots` for 11 "as of" instants (DST days, boundaries, window cut-off) and compares the rows with values computed in JavaScript (`node db/reference/verify_missing_slots.mjs [database] [container]`, same prerequisites as `verify_report.mjs`, removes its fixture users at the end). |
 | `dataset.mjs` | Shared fixture definition (sessions, alerts, helpers) used by `generate.mjs` and `verify_report.mjs`. |
 | `perf/10_perf_dataset.sql` | 5-year synthetic dataset (10 users, 36.5k sessions). |
 | `perf/11_perf_queries.sql` | Representative queries with `STATISTICS IO, TIME, PROFILE`. |

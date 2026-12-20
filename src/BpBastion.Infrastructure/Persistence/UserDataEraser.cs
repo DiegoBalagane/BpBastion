@@ -28,6 +28,9 @@ internal sealed class UserDataEraser(BpDbContext db, IReportStorage reportFiles)
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM bp.ReadingRevision WHERE UserId = {userId.Value}", cancellationToken);
         await db.Alerts.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
+        // Reminder idempotency keys (ADR 0024): date and slot only, but they tie a user to their missed slots.
+        await db.Reminders.Where(r => r.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
+
         // Report saga rows (ADR 0022), in any state. A saga still running finds no row for its next message and
         // discards it; its pending timeout is discarded the same way.
         await db.ReportSagas.Where(s => s.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);

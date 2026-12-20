@@ -26,6 +26,9 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
     /// <summary>Doctor report saga rows (ADR 0022); written by the saga, inserted and read by the Api.</summary>
     public DbSet<BpBastion.Infrastructure.Reports.ReportSagaState> ReportSagas => Set<BpBastion.Infrastructure.Reports.ReportSagaState>();
 
+    /// <summary>Idempotency keys of slot reminders (ADR 0024).</summary>
+    public DbSet<BpBastion.Infrastructure.Reminders.ReminderSent> Reminders => Set<BpBastion.Infrastructure.Reminders.ReminderSent>();
+
     /// <summary>Fixed id so the seeded Admin role is identical in every environment.</summary>
     public static readonly Guid AdminRoleId = new("5f0c1b7e-3c1a-4d57-9a0e-2b1d6a7c8e01");
 

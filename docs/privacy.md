@@ -16,11 +16,12 @@ Any session that adds per-user data (tables, files, saga rows, outbox rows tied 
 | `bp.MeasurementDay`, `bp.Session`, `bp.Reading` | `readings` | `UserDataEraser` (days cascade) |
 | `bp.ReadingRevision` | `readingRevisions` | `UserDataEraser` |
 | `bp.Alert` | `alerts` | `UserDataEraser` |
+| `bp.ReminderSent` (user id, local date, slot, due and created instants: the idempotency key of a slot reminder) | `reminders` | `UserDataEraser` |
 | `bp.ReportSagaState` (report id, range, status, timestamps, failure code; storage keys) | `reports` | `UserDataEraser` (any state; later messages of a running saga are discarded, ADR 0022) |
-| `bp.OutboxMessage` (undelivered `AlertRaised` / report saga messages: ids, user id, dates, storage keys) | not exported (transient copy of ids already in `alerts` / `reports`; delivered rows are deleted within seconds) | `UserDataEraser` (body contains the user id) |
+| `bp.OutboxMessage` (undelivered `AlertRaised` / `SlotReminderDue` / report saga messages: ids, user id, dates, storage keys) | not exported (transient copy of ids already in `alerts` / `reports`; delivered rows are deleted within seconds) | `UserDataEraser` (body contains the user id) |
 | Report files (rendered PDF; the data snapshot exists only between the collect and render steps) | not exported (derived from the readings and alerts already in the export; the `reports` section lists each report) | `UserDataEraser` through `IReportStorage.DeleteAllForUserAsync` (whole `{root}/{userId}` folder, before the database rows; ADR 0023) |
 
-Not per-user: `auth.Role` (shared Admin role), `__EFMigrationsHistory`, `bp.OutboxState` and `bp.InboxState` (ids and timestamps only, no body), `quartz.QRTZ_LOCKS`/`QRTZ_SCHEDULER_STATE`.
+Not per-user: `bp.TimeZoneMap` (IANA to Windows zone names, ADR 0024), `auth.Role` (shared Admin role), `__EFMigrationsHistory`, `bp.OutboxState` and `bp.InboxState` (ids and timestamps only, no body), `quartz.QRTZ_LOCKS`/`QRTZ_SCHEDULER_STATE`.
 
 Known gap (S06a, ADR 0018): copies of integration messages outside SQL tables the eraser owns — RabbitMQ queues (including `*_error` and `*_skipped`) and scheduled redeliveries and report saga timeouts in `quartz.QRTZ_JOB_DETAILS` / `QRTZ_TRIGGERS` (at most ~21 minutes) — are not erased by `DELETE /api/me`. They carry ids and classification only (ADR 0019); the admin replay (S06b, `docs/messaging.md`) does not filter erased users: the consumer finds no alert for them and skips the message. Purging a queue is done in RabbitMQ Management.
 
