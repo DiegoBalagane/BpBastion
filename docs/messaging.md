@@ -130,8 +130,8 @@ stateDiagram-v2
 | Queue | Consumer (Worker) | Prefetch / concurrency | Redelivery |
 |---|---|---|---|
 | `report-saga` | `ReportGenerationStateMachine` (EF repository, optimistic) | 16 / 8 | global (`Messaging:Retry`) |
-| `report-collect` | stub until S07b | 8 / 4 | `Reports:StepRedeliveryIntervals` (30 s, 2 min) |
-| `report-render` | stub until S07b | 2 / 2 | same |
-| `report-email` | stub until S07b | 8 / 2 | same |
+| `report-collect` | `CollectReportDataConsumer` (T-SQL data collector) | 8 / 4 | `Reports:StepRedeliveryIntervals` (30 s, 2 min) |
+| `report-render` | `RenderReportPdfConsumer` (QuestPDF) | 2 / 2 | same |
+| `report-email` | `SendReportEmailConsumer` (PDF attachment) | 8 / 2 | same |
 
-Configuration (Worker): `Reports:SagaTimeout` (default 10 min), `Reports:StepRedeliveryIntervals`. Api: `Reports:MaxRangeDays` (366). Temporary stub drills (Worker, S07a only): `ReportStubs:Enabled` (false = no step answers, for the timeout drill), `ReportStubs:StepDelay` (2 s), `ReportStubs:FailStep` (`collect`/`render`/`email`, Development only). Status: `GET /api/reports/{id}` (`requested`, `collecting`, `rendering`, `delivering`, `completed`, `failed` with `failureCode` `step_faulted`/`timed_out` and `failedStep`).
+Configuration (Worker): `Reports:SagaTimeout` (default 10 min), `Reports:StepRedeliveryIntervals`. Api: `Reports:MaxRangeDays` (366). Storage (Api and Worker, same folder): `Reports:Storage:RootPath` (required outside Development; Development default `%LOCALAPPDATA%/BpBastion/reports`), `Reports:Storage:MaxFileBytes` (20 MiB), ADR 0023. Fault drill: make a step fail for real (e.g. point `Reports:Storage:RootPath` of the Worker at a read-only folder), timeout drill: stop the Worker and set `Reports:SagaTimeout=00:00:10`. Status: `GET /api/reports/{id}` (`requested`, `collecting`, `rendering`, `delivering`, `completed`, `failed` with `failureCode` `step_faulted`/`timed_out` and `failedStep`).

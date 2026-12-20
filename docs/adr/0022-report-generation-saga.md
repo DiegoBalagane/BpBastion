@@ -1,6 +1,6 @@
 # 0022 - Doctor report generation saga
 
-Status: accepted (S07a)
+Status: accepted (S07a); the step stubs were replaced in S07b (ADR 0023)
 
 ## Context
 
