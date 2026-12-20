@@ -19,6 +19,7 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
         builder.Property(s => s.MorningSlotTime).HasColumnType("time(0)").IsRequired();
         builder.Property(s => s.EveningSlotTime).HasColumnType("time(0)").IsRequired();
         builder.Property(s => s.GraceMinutes).IsRequired();
+        builder.Property(s => s.ReminderOptOut).IsRequired();
 
         builder.OwnsOne(s => s.Thresholds, t =>
         {

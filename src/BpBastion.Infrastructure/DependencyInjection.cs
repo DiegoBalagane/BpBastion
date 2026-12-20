@@ -1,10 +1,15 @@
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Analysis;
+using BpBastion.Application.Identity;
 using BpBastion.Application.Measurements;
+using BpBastion.Application.Privacy;
 using BpBastion.Application.Settings;
 using BpBastion.Application.Statistics;
 using BpBastion.Domain.Analysis;
 using BpBastion.Infrastructure.Events;
+using BpBastion.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using BpBastion.Infrastructure.Persistence;
 using BpBastion.Infrastructure.Persistence.Reads;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +44,11 @@ public static class DependencyInjection
                 sql.EnableRetryOnFailure();
             }));
 
+        AddIdentityStores(services, configuration);
+
+        services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
+        services.AddScoped<IUserDataEraser, UserDataEraser>();
+        services.AddScoped<IUserDataExporter, UserDataExporter>();
         services.AddScoped<IMeasurementDayRepository, MeasurementDayRepository>();
         services.AddScoped<IUserSettingsReader, UserSettingsReader>();
         services.AddScoped<IAlertRepository, AlertRepository>();
@@ -54,6 +64,35 @@ public static class DependencyInjection
         services.AddScoped<IMeasurementHistory, MeasurementHistory>();
 
         return services;
+    }
+
+    private static void AddIdentityStores(IServiceCollection services, IConfiguration configuration)
+    {
+        var auth = configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>() ?? new AuthOptions();
+        var errors = auth.Validate();
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(' ', errors));
+        }
+
+        services.AddSingleton(Options.Create(auth));
+        services.Configure<PasswordHasherOptions>(o => o.IterationCount = 210_000);
+        services.AddIdentityCore<ApplicationUser>(o =>
+            {
+                o.User.RequireUniqueEmail = true;
+                o.Password.RequiredLength = 12;
+                o.Password.RequireDigit = false;
+                o.Password.RequireLowercase = false;
+                o.Password.RequireUppercase = false;
+                o.Password.RequireNonAlphanumeric = false;
+                o.Lockout.AllowedForNewUsers = true;
+                o.Lockout.MaxFailedAccessAttempts = auth.MaxFailedAttempts;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(auth.LockoutMinutes);
+            })
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<BpDbContext>()
+            .AddPasswordValidator<BoundedPasswordValidator>();
+        services.AddScoped<IAccountService, AccountService>();
     }
 
     /// <summary>Applies pending migrations. Call only in Development (NFR-OPS); production migrates via a deploy step.</summary>
