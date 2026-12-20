@@ -25,4 +25,4 @@ Not per-user: `bp.TimeZoneMap` (IANA to Windows zone names, ADR 0024), `auth.Rol
 
 Known gap (S06a, ADR 0018): copies of integration messages outside SQL tables the eraser owns — RabbitMQ queues (including `*_error` and `*_skipped`) and scheduled redeliveries and report saga timeouts in `quartz.QRTZ_JOB_DETAILS` / `QRTZ_TRIGGERS` (at most ~21 minutes) — are not erased by `DELETE /api/me`. They carry ids and classification only (ADR 0019); the admin replay (S06b, `docs/messaging.md`) does not filter erased users: the consumer finds no alert for them and skips the message. Purging a queue is done in RabbitMQ Management.
 
-Logs hold ids only (no e-mails, tokens or health values). Backups are outside the application; their retention must be set by the operator.
+Logs hold ids only (no e-mails, tokens or health values); since S11 a redaction sink in front of every log sink masks them even when a statement slips (see [observability.md](observability.md)). Traces and metrics carry no values or user ids either (bounded labels, no SQL text, no recorded exceptions). Backups are outside the application; their retention must be set by the operator.

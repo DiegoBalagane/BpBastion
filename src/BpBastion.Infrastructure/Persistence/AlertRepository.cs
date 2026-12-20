@@ -1,3 +1,4 @@
+using BpBastion.Application.Abstractions;
 using BpBastion.Application.Analysis;
 using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Common;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BpBastion.Infrastructure.Persistence;
 
-internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepository> logger) : IAlertRepository
+internal sealed partial class AlertRepository(BpDbContext db, IBpMetrics metrics, ILogger<AlertRepository> logger) : IAlertRepository
 {
     // SQL Server: 2601 = unique index violation, 2627 = unique/primary key constraint violation.
     private const int UniqueIndexViolation = 2601;
@@ -124,6 +125,7 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            fresh.ForEach(CountDetected);
             return fresh.Count;
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
@@ -143,6 +145,7 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
+                CountDetected(alert);
                 stored++;
             }
             catch (DbUpdateException ex) when (IsUniqueViolation(ex))
@@ -153,6 +156,10 @@ internal sealed partial class AlertRepository(BpDbContext db, ILogger<AlertRepos
 
         return stored;
     }
+
+    // Detector ids and severities are fixed sets, so these two labels are bounded.
+    private void CountDetected(Alert alert) =>
+        metrics.AnomalyDetected(alert.DetectorId.Value, alert.Severity.ToString().ToLowerInvariant());
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };

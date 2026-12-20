@@ -33,6 +33,14 @@
     <!-- S09a: ML.NET time-series transforms for the mlnet-spike / mlnet-changepoint detectors (MIT), see ADR 0025. -->
     <PackageVersion Include="Microsoft.ML" Version="6.0.0" />
     <PackageVersion Include="Microsoft.ML.TimeSeries" Version="6.0.0" />
+    <!-- S11: OpenTelemetry and Serilog (all Apache-2.0), see ADR 0028. -->
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.22.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
   </ItemGroup>
 
 </Project>

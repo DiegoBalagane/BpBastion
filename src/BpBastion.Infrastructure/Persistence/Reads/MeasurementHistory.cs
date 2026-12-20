@@ -37,14 +37,13 @@ internal sealed class MeasurementHistory(IReadConnectionFactory connections) : I
 
     public async Task<HistoryWindow> LoadAsync(UserId userId, DateOnly rangeStart, DateOnly rangeEnd, CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             Sql,
             ReadParameters.For(userId, rangeStart, rangeEnd),
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
 
-        using var grid = await connection.QueryMultipleAsync(command);
+        using var grid = await connections.QueryMultipleAsync("analysis_window", command);
         var rows = await grid.ReadAsync<ReadingRow>();
         var profile = await grid.ReadSingleOrDefaultAsync<ThresholdRow>();
         var hasEarlier = await grid.ReadSingleAsync<bool>();

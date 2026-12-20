@@ -61,7 +61,6 @@ internal sealed class MlBatchCandidates(IReadConnectionFactory connections) : IM
         int minimumDays,
         CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             Sql,
             new
@@ -73,7 +72,7 @@ internal sealed class MlBatchCandidates(IReadConnectionFactory connections) : IM
             },
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
-        var ids = await connection.QueryAsync<Guid>(command);
+        var ids = await connections.QueryAsync<Guid>("ml_batch_candidates", command);
         return [.. ids.Select(id => new UserId(id))];
     }
 }

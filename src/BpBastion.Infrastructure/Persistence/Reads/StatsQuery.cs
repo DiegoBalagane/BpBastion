@@ -152,14 +152,13 @@ internal sealed class StatsQuery(IReadConnectionFactory connections) : IStatsQue
         DateOnly rangeEnd,
         CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             SummarySql,
             ReadParameters.For(userId, rangeStart, rangeEnd),
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
 
-        using var grid = await connection.QueryMultipleAsync(command);
+        using var grid = await connections.QueryMultipleAsync("stats_summary", command);
         var range = await grid.ReadSingleAsync<RangeRow>();
         var slots = await grid.ReadSingleAsync<SlotDiffRow>();
         var classes = await grid.ReadSingleAsync<ClassRow>();
@@ -193,14 +192,13 @@ internal sealed class StatsQuery(IReadConnectionFactory connections) : IStatsQue
         DateOnly rangeEnd,
         CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             VariabilitySql,
             ReadParameters.For(userId, rangeStart, rangeEnd),
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
 
-        using var grid = await connection.QueryMultipleAsync(command);
+        using var grid = await connections.QueryMultipleAsync("stats_variability", command);
         var row = await grid.ReadSingleAsync<VariabilityRow>();
 
         var ok = string.Equals(row.Status, "Ok", StringComparison.Ordinal);

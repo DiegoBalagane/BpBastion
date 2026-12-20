@@ -1,3 +1,4 @@
+using BpBastion.Application.Abstractions;
 using BpBastion.Application.Reminders;
 using BpBastion.Application.Settings;
 using BpBastion.Domain.Common;
@@ -12,7 +13,7 @@ namespace BpBastion.Infrastructure.Reminders;
 /// The defaults for users without saved settings come from <see cref="EffectiveUserSettings"/>, so the procedure holds
 /// no copy of them (ADR 0024).
 /// </summary>
-internal sealed class MissingSlotQuery(BpDbContext db) : IMissingSlotQuery
+internal sealed class MissingSlotQuery(BpDbContext db, IBpMetrics metrics, TimeProvider clock) : IMissingSlotQuery
 {
     public async Task<IReadOnlyList<MissingSlot>> FindAsync(
         DateTimeOffset asOfUtc,
@@ -31,18 +32,29 @@ internal sealed class MissingSlotQuery(BpDbContext db) : IMissingSlotQuery
         var maxOverdue = (int)options.MaxOverdue.TotalMinutes;
         var maxRows = options.BatchSize;
 
-        var rows = await db.Database
-            .SqlQuery<Row>($"""
-                EXEC bp.usp_GetMissingSlots
-                    @AsOfUtc = {asOf},
-                    @DefaultTimeZoneId = {zone},
-                    @DefaultMorningSlotTime = {morning},
-                    @DefaultEveningSlotTime = {evening},
-                    @DefaultGraceMinutes = {grace},
-                    @MaxOverdueMinutes = {maxOverdue},
-                    @MaxRows = {maxRows}
-                """)
-            .ToListAsync(cancellationToken);
+        var start = clock.GetTimestamp();
+        var succeeded = false;
+        List<Row> rows;
+        try
+        {
+            rows = await db.Database
+                .SqlQuery<Row>($"""
+                    EXEC bp.usp_GetMissingSlots
+                        @AsOfUtc = {asOf},
+                        @DefaultTimeZoneId = {zone},
+                        @DefaultMorningSlotTime = {morning},
+                        @DefaultEveningSlotTime = {evening},
+                        @DefaultGraceMinutes = {grace},
+                        @MaxOverdueMinutes = {maxOverdue},
+                        @MaxRows = {maxRows}
+                    """)
+                .ToListAsync(cancellationToken);
+            succeeded = true;
+        }
+        finally
+        {
+            metrics.SqlQueryExecuted("missing_slots", clock.GetElapsedTime(start), succeeded);
+        }
 
         return rows
             .Select(r => new MissingSlot(

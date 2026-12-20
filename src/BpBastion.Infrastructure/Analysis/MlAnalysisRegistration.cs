@@ -45,7 +45,7 @@ public static class MlAnalysisRegistration
         services.AddSingleton(options);
         services.AddSingleton(batch);
         services.AddSingleton<IStreamScorer, MlNetStreamScorer>();
-        services.AddScoped<IReadConnectionFactory>(_ => new ReadConnectionFactory(connectionString));
+        services.AddScoped<IReadConnectionFactory>(sp => ReadConnectionFactory.Create(sp, connectionString));
         services.AddScoped<IMeasurementHistory, MeasurementHistory>();
         services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped(sp => new AnalysisService(

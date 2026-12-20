@@ -34,7 +34,7 @@ public static class ReportRegistration
             ?? throw new InvalidOperationException($"Connection string '{DependencyInjection.ConnectionStringName}' is not configured.");
 
         services.AddReportStorage(configuration, isDevelopment);
-        services.AddScoped<IReadConnectionFactory>(_ => new ReadConnectionFactory(connectionString));
+        services.AddScoped<IReadConnectionFactory>(sp => ReadConnectionFactory.Create(sp, connectionString));
         services.AddScoped<IReportRequests, ReportRequests>();
         services.AddScoped<IReportDataReader, ReportDataReader>();
         services.AddScoped<IReportRecipientReader, ReportRecipientReader>();

@@ -41,14 +41,13 @@ internal sealed class HistoryQuery(IReadConnectionFactory connections) : IHistor
 
     public async Task<HistoryView> GetAsync(UserId userId, DateOnly rangeStart, DateOnly rangeEnd, CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             Sql,
             ReadParameters.For(userId, rangeStart, rangeEnd),
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
 
-        using var grid = await connection.QueryMultipleAsync(command);
+        using var grid = await connections.QueryMultipleAsync("history_chart", command);
         var sessions = await grid.ReadAsync<SessionRow>();
         var days = await grid.ReadAsync<DayRow>();
 

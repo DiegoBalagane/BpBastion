@@ -26,6 +26,7 @@ public sealed class RecordReadingHandler(
     IMeasurementDayRepository days,
     IUserSettingsReader settingsReader,
     IUnitOfWork unitOfWork,
+    IBpMetrics metrics,
     TimeProvider clock)
 {
     public async Task<Result<RecordedReading>> HandleAsync(RecordReadingCommand command, CancellationToken cancellationToken)
@@ -64,6 +65,7 @@ public sealed class RecordReadingHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        metrics.ReadingRecorded(command.Slot.ToString().ToLowerInvariant());
 
         var reading = day.Sessions.SelectMany(s => s.Readings).First(r => r.Id == recorded.Value);
         return new RecordedReading(reading.Id, day.LocalDate, command.Slot, reading.MeasuredAtUtc, reading.IsBackfilled);

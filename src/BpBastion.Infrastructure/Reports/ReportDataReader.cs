@@ -23,14 +23,13 @@ internal sealed class ReportDataReader(IReadConnectionFactory connections) : IRe
 
     public async Task<DoctorReportData?> ReadAsync(UserId userId, DateOnly rangeStart, DateOnly rangeEnd, CancellationToken cancellationToken)
     {
-        var connection = await connections.OpenAsync(cancellationToken);
         var command = new CommandDefinition(
             Sql,
             new { UserId = userId.Value, From = rangeStart.ToDateTime(TimeOnly.MinValue), To = rangeEnd.ToDateTime(TimeOnly.MinValue) },
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);
 
-        using var grid = await connection.QueryMultipleAsync(command);
+        using var grid = await connections.QueryMultipleAsync("report_data", command);
         var name = await grid.ReadSingleOrDefaultAsync<string>();
         var summary = await grid.ReadSingleAsync<SummaryRow>();
         var days = (await grid.ReadAsync<DayRow>()).Select(d => d.ToModel()).ToList();

@@ -2,21 +2,25 @@ using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Analysis;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
+using BpBastion.Infrastructure.Observability;
 using BpBastion.Infrastructure.Reminders;
 using BpBastion.Infrastructure.Reports;
 using BpBastion.Infrastructure.Reports.Storage;
 using BpBastion.Worker;
 using BpBastion.Worker.Consumers;
 using BpBastion.Worker.Consumers.Reports;
-using BpBastion.Worker.Health;
 using MassTransit;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Quartz;
 
 // Generic Host (WebApplication only for the health endpoints) running the MassTransit consumers, the consumer
 // inbox/outbox and the Quartz message scheduler that backs delayed redelivery (ADR 0018, ADR 0020).
 var builder = WebApplication.CreateSlimBuilder(args);
+
+// Observability (spec 5.10, ADR 0028). The Worker is the single emitter of the queue-length gauge.
+const string serviceName = "bpbastion-worker";
+builder.AddBpLogging(serviceName);
+builder.Services.AddBpTelemetry(builder.Configuration, builder.Environment, serviceName, pollQueueLengths: true);
 
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsDevelopment());
@@ -95,14 +99,11 @@ builder.Services.AddBpMessaging(
     (_, cfg) => cfg.UsePublishMessageScheduler(),
     busOutbox: true); // the reminder job publishes from outside a consumer, into the same transaction as ReminderSent
 
-builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
-    .AddCheck<ReportStorageHealthCheck>("report-storage", tags: ["ready"]);
+builder.Services.AddBpHealthChecks();
 
 var app = builder.Build();
 
-// Liveness: the process answers. Readiness: database reachable and the bus connected (MassTransit's "ready" check).
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+// Liveness: the process answers. Readiness: SQL Server, RabbitMQ (and MassTransit's bus check), report storage write.
+app.MapBpHealthEndpoints(app.Environment.IsDevelopment());
 
 await app.RunAsync();

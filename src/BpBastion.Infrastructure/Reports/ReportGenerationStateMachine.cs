@@ -1,3 +1,4 @@
+using BpBastion.Application.Abstractions;
 using BpBastion.Contracts.Reports;
 using MassTransit;
 using Microsoft.Extensions.Logging;
@@ -20,9 +21,11 @@ public sealed partial class ReportGenerationStateMachine : MassTransitStateMachi
 
     private readonly TimeProvider _clock;
     private readonly ILogger<ReportGenerationStateMachine> _logger;
+    private readonly IBpMetrics _metrics;
 
-    public ReportGenerationStateMachine(ReportOptions options, TimeProvider clock, ILogger<ReportGenerationStateMachine> logger)
+    public ReportGenerationStateMachine(ReportOptions options, TimeProvider clock, IBpMetrics metrics, ILogger<ReportGenerationStateMachine> logger)
     {
+        _metrics = metrics ?? throw new ArgumentNullException(nameof(metrics));
         ArgumentNullException.ThrowIfNull(options);
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -89,6 +92,7 @@ public sealed partial class ReportGenerationStateMachine : MassTransitStateMachi
                 .Then(c =>
                 {
                     Touch(c.Saga).CompletedAtUtc = c.Saga.UpdatedAtUtc;
+                    _metrics.ReportCompleted(c.Saga.UpdatedAtUtc - c.Saga.RequestedAtUtc);
                     LogCompleted(_logger, c.Saga.CorrelationId);
                 })
                 .Unschedule(Timeout)
@@ -172,6 +176,7 @@ public sealed partial class ReportGenerationStateMachine : MassTransitStateMachi
         saga.FailureCode = code;
         saga.FailedStep = step;
         saga.FailureDetail = detail is { Length: > MaxDetailLength } ? detail[..MaxDetailLength] : detail;
+        _metrics.ReportFailed(code, step);
         LogFailed(_logger, saga.CorrelationId, code, step);
     }
 
