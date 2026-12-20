@@ -74,6 +74,7 @@ builder.Services.AddScoped<GetReportStatusHandler>();
 builder.Services.AddScoped<DownloadReportHandler>();
 builder.Services.AddReportStorage(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddScoped<ListAlertsHandler>();
+builder.Services.AddScoped<GetDetectorComparisonHandler>();
 builder.Services.AddScoped<AcknowledgeAlertHandler>();
 
 // Strict binding: unknown or missing members, nulls for non-nullable members, numbers as strings and enum

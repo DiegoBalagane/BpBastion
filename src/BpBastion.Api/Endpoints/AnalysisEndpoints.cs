@@ -1,6 +1,7 @@
 using BpBastion.Api.Http;
 using BpBastion.Api.Security;
 using BpBastion.Application.Analysis;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BpBastion.Api.Endpoints;
 
@@ -24,7 +25,23 @@ internal static class AnalysisEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        analysis.MapGet("/detector-comparison", CompareAsync)
+            .WithName("GetDetectorComparison")
+            .Produces<DetectorComparisonView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         return app;
+    }
+
+    private static async Task<IResult> CompareAsync(
+        [FromQuery(Name = "from")] DateOnly start,
+        [FromQuery(Name = "to")] DateOnly end,
+        CurrentUser user,
+        GetDetectorComparisonHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(user.Id, start, end, cancellationToken);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
     }
 
     private static async Task<IResult> RunAsync(
