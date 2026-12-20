@@ -18,16 +18,42 @@ public sealed record AnalysisResult(
 /// and streak starts are the same however often and from wherever the analysis is triggered; together with the
 /// dedup key this makes re-analysis idempotent (BR-13).
 /// </summary>
-public sealed class AnalysisService(
-    IMeasurementHistory history,
-    IEnumerable<IAnomalyDetector> detectors,
-    AnalysisOptions options,
-    TimeProvider clock)
+public sealed class AnalysisService
 {
     /// <summary>Upper bound of the evaluated range, so one call cannot load an unbounded history.</summary>
     public const int MaxRangeDays = 400;
 
-    private readonly IReadOnlyList<IAnomalyDetector> _detectors = [.. detectors];
+    private readonly IMeasurementHistory _history;
+    private readonly IReadOnlyList<IAnomalyDetector> _detectors;
+    private readonly int _contextDays;
+    private readonly TimeProvider _clock;
+
+    /// <summary>The synchronous rule detectors: the context is the rule options' <see cref="AnalysisOptions.ContextDays"/>.</summary>
+    public AnalysisService(
+        IMeasurementHistory history,
+        IEnumerable<IAnomalyDetector> detectors,
+        AnalysisOptions options,
+        TimeProvider clock)
+        : this(history, detectors, ContextDaysOf(options), clock)
+    {
+    }
+
+    /// <summary>A service whose detectors need <paramref name="contextDays"/> of history before the range (the ML.NET batch).</summary>
+    public AnalysisService(
+        IMeasurementHistory history,
+        IEnumerable<IAnomalyDetector> detectors,
+        int contextDays,
+        TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(detectors);
+        ArgumentOutOfRangeException.ThrowIfNegative(contextDays);
+        ArgumentNullException.ThrowIfNull(clock);
+        _history = history;
+        _detectors = [.. detectors];
+        _contextDays = contextDays;
+        _clock = clock;
+    }
 
     public async Task<AnalysisResult> AnalyzeAsync(
         UserId userId,
@@ -45,8 +71,8 @@ public sealed class AnalysisService(
             throw new ArgumentOutOfRangeException(nameof(to), $"The range must be ordered and at most {MaxRangeDays} days.");
         }
 
-        var window = await history.LoadAsync(userId, from.AddDays(-options.ContextDays), to, cancellationToken);
-        var context = new DetectionContext(userId, window.Sessions, window.Thresholds, clock.GetUtcNow(), window.HasEarlierData);
+        var window = await _history.LoadAsync(userId, from.AddDays(-_contextDays), to, cancellationToken);
+        var context = new DetectionContext(userId, window.Sessions, window.Thresholds, _clock.GetUtcNow(), window.HasEarlierData);
 
         var anomalies = new List<Anomaly>();
         var skipped = new List<DetectorSkip>();
@@ -73,5 +99,11 @@ public sealed class AnalysisService(
         }
 
         return new AnalysisResult(anomalies, skipped, evaluated);
+    }
+
+    private static int ContextDaysOf(AnalysisOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.ContextDays;
     }
 }

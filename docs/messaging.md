@@ -1,6 +1,6 @@
 # Messaging (spec 5.5, NFR-REL, NFR-RES)
 
-How alert messages travel from the Api to an e-mail, what happens when a consumer fails, and how to find and replay poison messages. Background: ADR 0018 (outbox/inbox), 0019 (contracts), 0020 (Quartz redelivery), 0021 (notifications, critical queue, replay), 0024 (slot reminders).
+How alert messages travel from the Api to an e-mail, what happens when a consumer fails, and how to find and replay poison messages. Background: ADR 0018 (outbox/inbox), 0019 (contracts), 0020 (Quartz redelivery), 0021 (notifications, critical queue, replay), 0024 (slot reminders), 0025 (ML.NET analysis batch).
 
 ## Topology
 
@@ -42,7 +42,7 @@ flowchart LR
 
 Every consumer queue also has a `_skipped` queue (messages MassTransit cannot deserialize or route to a consumer). The `quartz` queue belongs to the scheduler (ADR 0020); never replay it.
 
-Queues that exist today: `alert-notifications`, `alert-notifications-critical`, `report-saga`, `report-collect`, `report-render`, `report-email`, `reminders`. The other queue of spec 5.5 (`analysis-batch`) arrives with its session; each one must also be added to `QueueNames.Replayable`.
+Queues that exist today: `alert-notifications`, `alert-notifications-critical`, `report-saga`, `report-collect`, `report-render`, `report-email`, `reminders`, `analysis-batch`. Each new consumer queue must also be added to `QueueNames.Replayable`.
 
 ### Why two message types for alerts
 
@@ -158,3 +158,27 @@ stateDiagram-v2
 | `report-email` | `SendReportEmailConsumer` (PDF attachment) | 8 / 2 | same |
 
 Configuration (Worker): `Reports:SagaTimeout` (default 10 min), `Reports:StepRedeliveryIntervals`. Api: `Reports:MaxRangeDays` (366). Storage (Api and Worker, same folder): `Reports:Storage:RootPath` (required outside Development; Development default `%LOCALAPPDATA%/BpBastion/reports`), `Reports:Storage:MaxFileBytes` (20 MiB), ADR 0023. Fault drill: make a step fail for real (e.g. point `Reports:Storage:RootPath` of the Worker at a read-only folder), timeout drill: stop the Worker and set `Reports:SagaTimeout=00:00:10`. Status: `GET /api/reports/{id}` (`requested`, `collecting`, `rendering`, `delivering`, `completed`, `failed` with `failureCode` `step_faulted`/`timed_out` and `failedStep`).
+
+## ML.NET analysis batch (ADR 0025)
+
+```mermaid
+flowchart LR
+    subgraph Api
+        RUN["POST /api/analysis/run<br/>202, 3 per 10 min per user"] --> OB[(bp.OutboxMessage)]
+    end
+    subgraph Worker
+        J["MlAnalysisBatchJob<br/>Quartz, daily at HourUtc"] -->|one query for all users| H[EnqueueMlAnalysisBatchHandler]
+        H -->|chunks of 200, one SaveChanges each| OB2[(bp.OutboxMessage)]
+        OB --> DS[bus outbox delivery service]
+        OB2 --> DS
+        DS --> Q[analysis-batch]
+        Q --> C["RunMlAnalysisConsumer<br/>prefetch 4, concurrency 2"]
+        C --> RA[RunAnalysisHandler<br/>mlnet-spike + mlnet-changepoint]
+        RA -->|new alerts| AR[AlertRaised via consumer outbox]
+    end
+```
+
+- Message: `RunMlAnalysis(RequestId, UserId, From, To, Trigger)`; message id = `RequestId` (consumer inbox dedup). Ids and dates only.
+- Configuration (Worker, section `Analysis`): `Ml:TrainingWindowDays` (30), `Ml:MaxGapDays` (3), `Ml:EvaluationDays` (30), `Ml:Spike:{Confidence,PValueHistoryLength}` (99.9 / 21), `Ml:ChangePoint:{Confidence,ChangeHistoryLength}` (95 / 7); `Analysis:Ml:Batch:{HourUtc,ChunkSize}` (3 / 200). The Api reads `Analysis:Ml:EvaluationDays` and `RateLimiting:AnalysisRun:{PermitLimit,WindowSeconds}` (3 / 600).
+- A run is idempotent (BR-13): a second run over the same range creates no alerts, withdraws Open ML alerts that are no longer found (Superseded) and reopens those found again.
+- Check by hand: `quartz.QRTZ_TRIGGERS` group `analysis`, Worker log lines "Nightly ML analysis queued for N user(s)" and "ML analysis <id> (nightly|on-demand): ...", `GET /api/alerts`, mails in Mailpit.

@@ -83,6 +83,18 @@ internal static class ApiHardening
                     key,
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = replayPermits, Window = replayWindow, QueueLimit = 0 });
             });
+            // On-demand ML analysis is CPU work in the Worker: a few runs per user per window, however fast they click.
+            var analysisPermits = builder.Configuration.GetValue("RateLimiting:AnalysisRun:PermitLimit", 3);
+            var analysisWindow = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:AnalysisRun:WindowSeconds", 600));
+            options.AddPolicy(AnalysisEndpoints.RunRateLimitPolicy, httpContext =>
+            {
+                var key = CurrentUser.TryGetUserId(httpContext.User, out var userId)
+                    ? "analysis-run-user:" + userId
+                    : "analysis-run-ip:" + httpContext.Connection.RemoteIpAddress;
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    key,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = analysisPermits, Window = analysisWindow, QueueLimit = 0 });
+            });
             options.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

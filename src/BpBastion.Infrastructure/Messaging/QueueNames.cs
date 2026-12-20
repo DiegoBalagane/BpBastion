@@ -19,6 +19,9 @@ public static class QueueNames
 
     public const string ReportEmail = "report-email";
 
+    /// <summary>ML.NET analysis commands: nightly batch and on-demand runs (spec 5.4.D, ADR 0025).</summary>
+    public const string AnalysisBatch = "analysis-batch";
+
     /// <summary>Slot reminders (spec 5.4.C, ADR 0024).</summary>
     public const string Reminders = "reminders";
 
@@ -30,7 +33,7 @@ public static class QueueNames
     /// the replay cannot touch another vhost queue. Add each new consumer queue here (spec 5.5).
     /// </summary>
     public static readonly IReadOnlyList<string> Replayable =
-        [AlertNotifications, AlertNotificationsCritical, ReportSaga, ReportCollect, ReportRender, ReportEmail, Reminders];
+        [AlertNotifications, AlertNotificationsCritical, ReportSaga, ReportCollect, ReportRender, ReportEmail, Reminders, AnalysisBatch];
 
     /// <summary>MassTransit's Quartz scheduler endpoint (ADR 0020).</summary>
     public const string Scheduler = "quartz";

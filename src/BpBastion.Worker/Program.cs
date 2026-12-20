@@ -1,4 +1,5 @@
 using BpBastion.Infrastructure;
+using BpBastion.Infrastructure.Analysis;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
 using BpBastion.Infrastructure.Reminders;
@@ -20,6 +21,8 @@ var builder = WebApplication.CreateSlimBuilder(args);
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddReminders(builder.Configuration);
+builder.Services.AddMlAnalysis(builder.Configuration);
+var mlBatch = builder.Configuration.GetSection(MlBatchOptions.SectionName).Get<MlBatchOptions>() ?? new MlBatchOptions();
 var connectionString = builder.Configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
     ?? throw new InvalidOperationException($"Connection string '{DependencyInjection.ConnectionStringName}' is not configured.");
 
@@ -50,6 +53,16 @@ builder.Services.AddQuartz(q =>
         .WithIdentity("missing-slot-reminders-every-minute", "reminders")
         .ForJob(MissingSlotReminderJob.Key)
         .WithCronSchedule("0 * * ? * *", c => c.WithMisfireHandlingInstructionDoNothing()));
+
+    // Nightly ML.NET batch (spec 5.4.D, ADR 0025): once a day at Analysis:Ml:Batch:HourUtc (UTC). A missed run (Worker down
+    // at that hour) is fired once on start-up: the analysis is idempotent, so a late run is safe.
+    q.AddJob<MlAnalysisBatchJob>(j => j.WithIdentity(MlAnalysisBatchJob.Key).StoreDurably());
+    q.AddTrigger(t => t
+        .WithIdentity("ml-analysis-nightly", "analysis")
+        .ForJob(MlAnalysisBatchJob.Key)
+        .WithCronSchedule(
+            $"0 0 {mlBatch.HourUtc} * * ?",
+            c => c.InTimeZone(TimeZoneInfo.Utc).WithMisfireHandlingInstructionFireAndProceed()));
 });
 builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
@@ -77,6 +90,7 @@ builder.Services.AddBpMessaging(
         x.AddConsumer<SendAlertNotificationConsumer, SendAlertNotificationConsumerDefinition>();
         x.AddConsumer<SendCriticalAlertNotificationConsumer, SendCriticalAlertNotificationConsumerDefinition>();
         x.AddConsumer<SendReminderConsumer, SendReminderConsumerDefinition>();
+        x.AddConsumer<RunMlAnalysisConsumer, RunMlAnalysisConsumerDefinition>();
     },
     (_, cfg) => cfg.UsePublishMessageScheduler(),
     busOutbox: true); // the reminder job publishes from outside a consumer, into the same transaction as ReminderSent

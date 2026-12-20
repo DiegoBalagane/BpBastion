@@ -135,3 +135,11 @@ Authorization: {{auth}}
 ### 409 reports.not_ready before that, 404 for another user's or an unknown id
 GET {{host}}/api/reports/0194a000-0000-7000-8000-00000000a001/download
 Authorization: {{auth}}
+
+### S09a: run the ML.NET detectors (mlnet-spike, mlnet-changepoint) now. 202 + request id; body is optional (days 1-365, default 30);
+### 3 requests per 10 minutes per user (429 after that). Findings appear in GET /api/alerts a few seconds later.
+POST {{host}}/api/analysis/run
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "days": 90 }
