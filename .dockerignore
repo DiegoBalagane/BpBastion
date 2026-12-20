@@ -1,0 +1,21 @@
+# Build context for the Api and Worker images (context = repository root).
+**/bin/
+**/obj/
+**/node_modules/
+.git/
+.github/
+.claude/
+.vs/
+web/
+docs/
+deploy/.env
+deploy/.env.*
+!deploy/.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/*.user
+**/TestResults/
+**/*.log
+**/appsettings.*.local.json
+**/secrets.json
