@@ -93,6 +93,42 @@ internal sealed class ReportRequests(BpDbContext db, IPublishEndpoint publisher)
                 row.FailedStep);
     }
 
+    public async Task<IReadOnlyList<ReportStatusView>> ListAsync(UserId userId, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await db.ReportSagas.AsNoTracking()
+            .Where(s => s.UserId == userId.Value)
+            .OrderByDescending(s => s.RequestedAtUtc)
+            .Take(limit)
+            .Select(s => new
+            {
+                s.CorrelationId,
+                s.CurrentState,
+                s.RangeFrom,
+                s.RangeTo,
+                s.RequestedAtUtc,
+                s.UpdatedAtUtc,
+                s.CompletedAtUtc,
+                s.FailedAtUtc,
+                s.FailureCode,
+                s.FailedStep,
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => new ReportStatusView(
+                r.CorrelationId,
+                ToStatus(r.CurrentState),
+                r.RangeFrom,
+                r.RangeTo,
+                r.RequestedAtUtc,
+                r.UpdatedAtUtc,
+                r.CompletedAtUtc,
+                r.FailedAtUtc,
+                r.FailureCode,
+                r.FailedStep))
+            .ToList();
+    }
+
     public async Task<string?> FindPdfKeyAsync(UserId userId, Guid reportId, CancellationToken cancellationToken) =>
         await db.ReportSagas.AsNoTracking()
             .Where(s => s.CorrelationId == reportId && s.UserId == userId.Value && s.CurrentState == ReportStates.Completed)
