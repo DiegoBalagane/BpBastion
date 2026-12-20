@@ -13,6 +13,7 @@ using BpBastion.Application.Statistics;
 using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Measurements;
 using BpBastion.Infrastructure;
+using BpBastion.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Json;
@@ -22,6 +23,9 @@ var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Bus outbox (ADR 0018): integration events are written with the aggregate and relayed to RabbitMQ after commit.
+builder.Services.AddBpMessaging(builder.Configuration, MessagingRole.Publisher);
 builder.Services.AddScoped<RecordReadingHandler>();
 builder.Services.AddScoped<CorrectReadingHandler>();
 builder.Services.AddScoped<RemoveReadingHandler>();
