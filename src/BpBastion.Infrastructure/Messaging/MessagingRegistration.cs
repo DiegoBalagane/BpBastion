@@ -20,13 +20,16 @@ public static class MessagingRegistration
     /// <summary>
     /// MassTransit on RabbitMQ with the EF Core transactional outbox bound to <see cref="BpDbContext"/> (NFR-REL).
     /// <paramref name="configure"/> adds consumers or the scheduler; <paramref name="configureBus"/> tunes the bus.
+    /// <paramref name="busOutbox"/> lets a consumer host also publish from outside a consumer (a Quartz job) through
+    /// the bus outbox; the Publisher role always has it (ADR 0024).
     /// </summary>
     public static IServiceCollection AddBpMessaging(
         this IServiceCollection services,
         IConfiguration configuration,
         MessagingRole role,
         Action<IBusRegistrationConfigurator, MessagingOptions>? configure = null,
-        Action<IBusRegistrationContext, IRabbitMqBusFactoryConfigurator>? configureBus = null)
+        Action<IBusRegistrationContext, IRabbitMqBusFactoryConfigurator>? configureBus = null,
+        bool busOutbox = false)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -49,11 +52,14 @@ public static class MessagingRegistration
                 o.QueryDelay = options.Outbox.QueryDelay;
                 o.QueryTimeout = options.Outbox.QueryTimeout;
                 o.DuplicateDetectionWindow = options.Outbox.DuplicateDetectionWindow;
-                if (role == MessagingRole.Publisher)
+                if (role == MessagingRole.Publisher || busOutbox)
                 {
                     // Scoped IPublishEndpoint writes to the outbox; the delivery service relays committed rows.
                     o.UseBusOutbox();
+                }
 
+                if (role == MessagingRole.Publisher)
+                {
                     // Inbox rows are written and cleaned up by the consumer process only.
                     o.DisableInboxCleanupService();
                 }

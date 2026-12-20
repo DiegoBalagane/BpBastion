@@ -19,6 +19,9 @@ public static class QueueNames
 
     public const string ReportEmail = "report-email";
 
+    /// <summary>Slot reminders (spec 5.4.C, ADR 0024).</summary>
+    public const string Reminders = "reminders";
+
     /// <summary>Suffix MassTransit gives the dead-letter queue of every receive endpoint.</summary>
     public const string ErrorSuffix = "_error";
 
@@ -27,7 +30,7 @@ public static class QueueNames
     /// the replay cannot touch another vhost queue. Add each new consumer queue here (spec 5.5).
     /// </summary>
     public static readonly IReadOnlyList<string> Replayable =
-        [AlertNotifications, AlertNotificationsCritical, ReportSaga, ReportCollect, ReportRender, ReportEmail];
+        [AlertNotifications, AlertNotificationsCritical, ReportSaga, ReportCollect, ReportRender, ReportEmail, Reminders];
 
     /// <summary>MassTransit's Quartz scheduler endpoint (ADR 0020).</summary>
     public const string Scheduler = "quartz";
