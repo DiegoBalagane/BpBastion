@@ -47,6 +47,14 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         ORDER BY a.OccurredAtUtc, a.Id;
         """;
 
+    private const string ReportsSql = """
+        SELECT r.CorrelationId AS ReportId, r.CurrentState, r.RangeFrom, r.RangeTo, r.RequestedAtUtc,
+               r.CompletedAtUtc, r.FailedAtUtc, r.FailureCode, r.FailedStep
+        FROM bp.ReportSagaState AS r
+        WHERE r.UserId = @UserId
+        ORDER BY r.RequestedAtUtc, r.CorrelationId;
+        """;
+
     public async Task WriteAsync(UserId userId, Utf8JsonWriter writer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(writer);
@@ -62,6 +70,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         await WriteReadingsAsync(connection, userId, writer, cancellationToken);
         await WriteRevisionsAsync(connection, userId, writer, cancellationToken);
         await WriteAlertsAsync(connection, userId, writer, cancellationToken);
+        await WriteReportsAsync(connection, userId, writer, cancellationToken);
 
         writer.WriteEndObject();
         await writer.FlushAsync(cancellationToken);
@@ -197,6 +206,42 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteEndArray();
     }
 
+    /// <summary>Doctor report requests and their outcome (ADR 0022). Report files arrive in S07b.</summary>
+    private static async Task WriteReportsAsync(DbConnection connection, UserId userId, Utf8JsonWriter writer, CancellationToken ct)
+    {
+        writer.WriteStartArray("reports");
+        var written = 0;
+        await foreach (var r in connection.QueryUnbufferedAsync<ReportRow>(ReportsSql, new { UserId = userId.Value }, commandTimeout: CommandTimeoutSeconds).WithCancellation(ct))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("reportId", r.ReportId);
+            writer.WriteString("status", Reports.ReportRequests.ToStatus(r.CurrentState).ToString());
+            writer.WriteString("from", DateOnly.FromDateTime(r.RangeFrom).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            writer.WriteString("to", DateOnly.FromDateTime(r.RangeTo).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            writer.WriteString("requestedAtUtc", Utc(r.RequestedAtUtc));
+            WriteNullableInstant(writer, "completedAtUtc", r.CompletedAtUtc);
+            WriteNullableInstant(writer, "failedAtUtc", r.FailedAtUtc);
+            writer.WriteString("failureCode", r.FailureCode);
+            writer.WriteString("failedStep", r.FailedStep);
+            writer.WriteEndObject();
+            await FlushPeriodicallyAsync(writer, ++written, ct);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteNullableInstant(Utf8JsonWriter writer, string name, DateTime? value)
+    {
+        if (value is { } instant)
+        {
+            writer.WriteString(name, Utc(instant));
+        }
+        else
+        {
+            writer.WriteNull(name);
+        }
+    }
+
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private static void WriteNullableNumber(Utf8JsonWriter writer, string name, int? value)
@@ -238,6 +283,17 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         bool IsBackfilled,
         string Operation,
         DateTime RevisedAtUtc);
+
+    private sealed record ReportRow(
+        Guid ReportId,
+        string CurrentState,
+        DateTime RangeFrom,
+        DateTime RangeTo,
+        DateTime RequestedAtUtc,
+        DateTime? CompletedAtUtc,
+        DateTime? FailedAtUtc,
+        string? FailureCode,
+        string? FailedStep);
 
     private sealed record AlertRow(
         Guid Id,
