@@ -23,6 +23,9 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    /// <summary>Doctor report saga rows (ADR 0022); written by the saga, inserted and read by the Api.</summary>
+    public DbSet<BpBastion.Infrastructure.Reports.ReportSagaState> ReportSagas => Set<BpBastion.Infrastructure.Reports.ReportSagaState>();
+
     /// <summary>Fixed id so the seeded Admin role is identical in every environment.</summary>
     public static readonly Guid AdminRoleId = new("5f0c1b7e-3c1a-4d57-9a0e-2b1d6a7c8e01");
 

@@ -366,6 +366,72 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                     b.ToTable("RefreshToken", "auth");
                 });
 
+            modelBuilder.Entity("BpBastion.Infrastructure.Reports.ReportSagaState", b =>
+                {
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("CurrentState")
+                        .IsRequired()
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("DataKey")
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<DateTime?>("FailedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("FailedStep")
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("FailureCode")
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("FailureDetail")
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("PdfKey")
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<DateOnly>("RangeFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("RangeTo")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("TimeoutTokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CorrelationId");
+
+                    b.HasIndex("UserId", "RequestedAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_ReportSagaState_UserId_RequestedAtUtc");
+
+                    b.ToTable("ReportSagaState", "bp", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReportSagaState_RangeOrdered", "[RangeFrom] <= [RangeTo]");
+                        });
+                });
+
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.InboxState", b =>
                 {
                     b.Property<long>("Id")

@@ -10,6 +10,15 @@ public static class QueueNames
     /// <summary>Critical alerts (BR-7) only: a separate queue so they never wait behind routine alerts (ADR 0021).</summary>
     public const string AlertNotificationsCritical = "alert-notifications-critical";
 
+    /// <summary>Doctor report saga (spec 5.4.B, ADR 0022).</summary>
+    public const string ReportSaga = "report-saga";
+
+    public const string ReportCollect = "report-collect";
+
+    public const string ReportRender = "report-render";
+
+    public const string ReportEmail = "report-email";
+
     /// <summary>Suffix MassTransit gives the dead-letter queue of every receive endpoint.</summary>
     public const string ErrorSuffix = "_error";
 
@@ -17,7 +26,8 @@ public static class QueueNames
     /// Queues whose <c>_error</c> queue the admin replay may drain. An allowlist, never a caller-supplied name, so
     /// the replay cannot touch another vhost queue. Add each new consumer queue here (spec 5.5).
     /// </summary>
-    public static readonly IReadOnlyList<string> Replayable = [AlertNotifications, AlertNotificationsCritical];
+    public static readonly IReadOnlyList<string> Replayable =
+        [AlertNotifications, AlertNotificationsCritical, ReportSaga, ReportCollect, ReportRender, ReportEmail];
 
     /// <summary>MassTransit's Quartz scheduler endpoint (ADR 0020).</summary>
     public const string Scheduler = "quartz";
