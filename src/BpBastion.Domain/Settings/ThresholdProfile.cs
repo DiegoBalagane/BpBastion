@@ -9,6 +9,31 @@ namespace BpBastion.Domain.Settings;
 /// </summary>
 public sealed record ThresholdProfile
 {
+    /// <summary>
+    /// Limits within which a user may tune thresholds (US-7). The upper limits keep BR-5 and BR-7 alerts reachable:
+    /// no setting can disable the critical alert.
+    /// </summary>
+    public static class Bounds
+    {
+        public const int NormalSystolicMin = 100;
+        public const int NormalSystolicMax = 140;
+        public const int NormalDiastolicMin = 60;
+        public const int NormalDiastolicMax = 90;
+        public const int ElevatedSystolicMin = 100;
+        public const int ElevatedSystolicMax = 160;
+        public const int ElevatedDiastolicMin = 60;
+        public const int ElevatedDiastolicMax = 100;
+        public const int CriticalSystolicMin = 160;
+        public const int CriticalSystolicMax = 200;
+        public const int CriticalDiastolicMin = 100;
+        public const int CriticalDiastolicMax = 120;
+
+        public static string Describe() =>
+            $"normal below {NormalSystolicMin}–{NormalSystolicMax}/{NormalDiastolicMin}–{NormalDiastolicMax}, "
+            + $"elevated from {ElevatedSystolicMin}–{ElevatedSystolicMax}/{ElevatedDiastolicMin}–{ElevatedDiastolicMax}, "
+            + $"critical from {CriticalSystolicMin}–{CriticalSystolicMax}/{CriticalDiastolicMin}–{CriticalDiastolicMax} mmHg";
+    }
+
     /// <summary>Defaults: BR-5 home thresholds, BR-7 critical values (to be confirmed with a physician).</summary>
     public static readonly ThresholdProfile Default = new(130, 80, 135, 85, 180, 110);
 
@@ -66,6 +91,16 @@ public sealed record ThresholdProfile
             || elevatedDiastolicFrom >= criticalDiastolicFrom)
         {
             return ThresholdErrors.NotOrdered;
+        }
+
+        if (normalSystolicBelow is < Bounds.NormalSystolicMin or > Bounds.NormalSystolicMax
+            || normalDiastolicBelow is < Bounds.NormalDiastolicMin or > Bounds.NormalDiastolicMax
+            || elevatedSystolicFrom is < Bounds.ElevatedSystolicMin or > Bounds.ElevatedSystolicMax
+            || elevatedDiastolicFrom is < Bounds.ElevatedDiastolicMin or > Bounds.ElevatedDiastolicMax
+            || criticalSystolicFrom is < Bounds.CriticalSystolicMin or > Bounds.CriticalSystolicMax
+            || criticalDiastolicFrom is < Bounds.CriticalDiastolicMin or > Bounds.CriticalDiastolicMax)
+        {
+            return ThresholdErrors.OutsideSafeBounds;
         }
 
         return new ThresholdProfile(
