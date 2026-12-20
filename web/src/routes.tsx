@@ -5,9 +5,6 @@ import { RouteError } from './components/RouteError';
 import { pl } from './i18n/pl';
 import { AuthForm } from './pages/AuthForm';
 import { NotFound } from './pages/NotFound';
-import { Placeholder } from './pages/Placeholder';
-
-const page = (p: { title: string; empty: string }) => <Placeholder title={p.title} body={p.empty} />;
 
 export const router = createBrowserRouter([
   {
@@ -44,17 +41,17 @@ export const router = createBrowserRouter([
           },
           {
             path: 'alerty',
-            element: page(pl.pages.alerts),
+            lazy: async () => ({ Component: (await import('./features/alerts/AlertsPage')).default }),
             handle: { title: pl.pages.alerts.title },
           },
           {
             path: 'raporty',
-            element: page(pl.pages.reports),
+            lazy: async () => ({ Component: (await import('./features/reports/ReportsPage')).default }),
             handle: { title: pl.pages.reports.title },
           },
           {
             path: 'ustawienia',
-            element: page(pl.pages.settings),
+            lazy: async () => ({ Component: (await import('./features/settings/SettingsPage')).default }),
             handle: { title: pl.pages.settings.title },
           },
         ],

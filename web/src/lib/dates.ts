@@ -64,3 +64,16 @@ export const formatDateMedium = (iso: string) => mediumFmt.format(at(iso));
 
 /** "07:00:00" -> "07:00". */
 export const formatTime = (t: string) => t.slice(0, 5);
+
+/** A UTC instant as local date and time in the user's IANA zone, e.g. "20 gru 2026, 14:05". */
+export function formatInstant(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(
+      date,
+    );
+  } catch {
+    return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  }
+}

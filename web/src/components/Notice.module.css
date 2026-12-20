@@ -25,3 +25,7 @@
   font-size: var(--text-lg);
   line-height: 1.4;
 }
+
+.notice p + p {
+  margin-top: var(--space-2);
+}
