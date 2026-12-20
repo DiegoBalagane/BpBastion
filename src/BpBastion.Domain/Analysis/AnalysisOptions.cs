@@ -9,6 +9,9 @@ public sealed class AnalysisOptions
 
     public JumpVsBaselineOptions JumpVsBaseline { get; set; } = new();
 
+    /// <summary>ML.NET detectors of the nightly batch and the on-demand run (spec 5.4.D); not part of <see cref="ContextDays"/>.</summary>
+    public MlDetectionOptions Ml { get; set; } = new();
+
     /// <summary>
     /// Days of history loaded before the first evaluated session (and, symmetrically, days after a changed one that
     /// are re-evaluated): enough for the jump baseline and for the streak's preceding session.
@@ -49,6 +52,7 @@ public sealed class AnalysisOptions
             errors.Add("Analysis:JumpVsBaseline:MinimumAbsoluteDeviation must be between 0 and 100.");
         }
 
+        errors.AddRange(Ml.Validate());
         return errors;
     }
 }
