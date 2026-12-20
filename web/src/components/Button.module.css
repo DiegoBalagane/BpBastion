@@ -9,6 +9,7 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background-color var(--motion) ease;
 }
 
