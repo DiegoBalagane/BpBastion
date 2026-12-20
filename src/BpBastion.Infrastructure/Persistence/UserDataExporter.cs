@@ -47,6 +47,13 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         ORDER BY a.OccurredAtUtc, a.Id;
         """;
 
+    private const string RemindersSql = """
+        SELECT r.LocalDate, r.Slot, r.DueAtUtc, r.CreatedAtUtc
+        FROM bp.ReminderSent AS r
+        WHERE r.UserId = @UserId
+        ORDER BY r.LocalDate, r.Slot;
+        """;
+
     private const string ReportsSql = """
         SELECT r.CorrelationId AS ReportId, r.CurrentState, r.RangeFrom, r.RangeTo, r.RequestedAtUtc,
                r.CompletedAtUtc, r.FailedAtUtc, r.FailureCode, r.FailedStep
@@ -71,6 +78,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         await WriteRevisionsAsync(connection, userId, writer, cancellationToken);
         await WriteAlertsAsync(connection, userId, writer, cancellationToken);
         await WriteReportsAsync(connection, userId, writer, cancellationToken);
+        await WriteRemindersAsync(connection, userId, writer, cancellationToken);
 
         writer.WriteEndObject();
         await writer.FlushAsync(cancellationToken);
@@ -230,6 +238,25 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteEndArray();
     }
 
+    /// <summary>Slots the user was reminded about (ADR 0024).</summary>
+    private static async Task WriteRemindersAsync(DbConnection connection, UserId userId, Utf8JsonWriter writer, CancellationToken ct)
+    {
+        writer.WriteStartArray("reminders");
+        var written = 0;
+        await foreach (var r in connection.QueryUnbufferedAsync<ReminderRow>(RemindersSql, new { UserId = userId.Value }, commandTimeout: CommandTimeoutSeconds).WithCancellation(ct))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("localDate", DateOnly.FromDateTime(r.LocalDate).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            writer.WriteString("slot", ((Slot)r.Slot).ToString());
+            writer.WriteString("dueAtUtc", Utc(r.DueAtUtc));
+            writer.WriteString("remindedAtUtc", Utc(r.CreatedAtUtc));
+            writer.WriteEndObject();
+            await FlushPeriodicallyAsync(writer, ++written, ct);
+        }
+
+        writer.WriteEndArray();
+    }
+
     private static void WriteNullableInstant(Utf8JsonWriter writer, string name, DateTime? value)
     {
         if (value is { } instant)
@@ -294,6 +321,8 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         DateTime? FailedAtUtc,
         string? FailureCode,
         string? FailedStep);
+
+    private sealed record ReminderRow(DateTime LocalDate, byte Slot, DateTime DueAtUtc, DateTime CreatedAtUtc);
 
     private sealed record AlertRow(
         Guid Id,

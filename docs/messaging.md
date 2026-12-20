@@ -1,6 +1,6 @@
 # Messaging (spec 5.5, NFR-REL, NFR-RES)
 
-How alert messages travel from the Api to an e-mail, what happens when a consumer fails, and how to find and replay poison messages. Background: ADR 0018 (outbox/inbox), 0019 (contracts), 0020 (Quartz redelivery), 0021 (notifications, critical queue, replay).
+How alert messages travel from the Api to an e-mail, what happens when a consumer fails, and how to find and replay poison messages. Background: ADR 0018 (outbox/inbox), 0019 (contracts), 0020 (Quartz redelivery), 0021 (notifications, critical queue, replay), 0024 (slot reminders).
 
 ## Topology
 
@@ -42,7 +42,7 @@ flowchart LR
 
 Every consumer queue also has a `_skipped` queue (messages MassTransit cannot deserialize or route to a consumer). The `quartz` queue belongs to the scheduler (ADR 0020); never replay it.
 
-Queues that exist today: `alert-notifications`, `alert-notifications-critical`, `report-saga`, `report-collect`, `report-render`, `report-email`. The other queues of spec 5.5 (`reminders`, `analysis-batch`) arrive with their sessions; each one must also be added to `QueueNames.Replayable`.
+Queues that exist today: `alert-notifications`, `alert-notifications-critical`, `report-saga`, `report-collect`, `report-render`, `report-email`, `reminders`. The other queue of spec 5.5 (`analysis-batch`) arrives with its session; each one must also be added to `QueueNames.Replayable`.
 
 ### Why two message types for alerts
 
@@ -112,6 +112,29 @@ Good to know:
 - Messages of erased users are not filtered by the replayer; the consumer finds no alert and skips them (`SkippedMissing`). Purging a queue is done in RabbitMQ Management.
 - Audit: each call logs one warning from category `BpBastion.Audit.DeadLetterReplay` with the admin's user id, the queue, counts and the moved message ids (event ids 5001 replayed, 5002 rejected). No content.
 - Granting the role is a manual step (ADR 0016): insert the user into `auth.UserRole` for the `Admin` role, then log in again so the token carries the role.
+
+## Slot reminders (ADR 0024)
+
+```mermaid
+flowchart LR
+    subgraph Worker
+        J["MissingSlotReminderJob<br/>Quartz, every minute, DisallowConcurrentExecution"] --> H[DispatchSlotRemindersHandler]
+        H -->|1. map new zones| TZ[(bp.TimeZoneMap)]
+        H -->|2. one call, all users| P["bp.usp_GetMissingSlots(@AsOfUtc)"]
+        H -->|3. ONE SaveChanges| T[(bp.ReminderSent + bp.OutboxMessage)]
+        T --> DS[bus outbox delivery service]
+        DS --> Q[reminders]
+        Q --> C["SendReminderConsumer<br/>prefetch 8, concurrency 2"]
+        C --> RH[SendReminderHandler]
+        RH --> SMTP[[SMTP server / Mailpit]]
+    end
+```
+
+- Message: `SlotReminderDue(ReminderId, UserId, LocalDate, Slot, DueAtUtc)`; message id = `ReminderId` (the `bp.ReminderSent` row), so the consumer inbox drops a duplicate. The unique key `(UserId, LocalDate, Slot)` makes a second reminder for the slot impossible.
+- Configuration (Worker, section `Reminders`): `MaxOverdue` (default 12 h: later slots are not reminded), `BatchSize` (default 1000 per scan).
+- The consumer re-checks at delivery: account erased, opt-out set meanwhile or session recorded meanwhile skip the e-mail and are logged as `SkippedMissing` / `SkippedOptedOut` / `SkippedMeasured`.
+- A zone with no Windows equivalent is logged once per Worker process; its users get no reminders.
+- Check by hand: `select * from bp.ReminderSent`, mails in Mailpit (http://127.0.0.1:8025), `quartz.QRTZ_TRIGGERS` group `reminders`.
 
 ## Doctor report saga (ADR 0022)
 
