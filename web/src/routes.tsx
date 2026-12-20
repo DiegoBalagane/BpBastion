@@ -32,10 +32,14 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { index: true, element: page(pl.pages.today), handle: { title: pl.pages.today.title } },
+          {
+            index: true,
+            lazy: async () => ({ Component: (await import('./features/today/TodayPage')).default }),
+            handle: { title: pl.pages.today.title },
+          },
           {
             path: 'historia',
-            element: page(pl.pages.history),
+            lazy: async () => ({ Component: (await import('./features/history/HistoryPage')).default }),
             handle: { title: pl.pages.history.title },
           },
           {

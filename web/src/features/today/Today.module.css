@@ -1,0 +1,246 @@
+.date {
+  margin-bottom: var(--space-5);
+  color: var(--text-muted);
+}
+
+.date::first-letter {
+  text-transform: uppercase;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 36rem;
+  justify-items: start;
+}
+
+.card {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cardHead h2 {
+  margin: 0;
+}
+
+.slotStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.s_missing {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.s_done {
+  color: var(--status-normal);
+  background: var(--status-normal-bg);
+}
+
+.s_overdue {
+  color: var(--status-elevated);
+  background: var(--status-elevated-bg);
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.flash {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--status-normal-bg);
+  color: var(--status-normal);
+  font-weight: 600;
+}
+
+.readings {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.rowMain {
+  margin: 0 0 var(--space-2);
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+.rowValue,
+.num {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-size: var(--text-num);
+  line-height: 1.1;
+}
+
+.tag {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirm {
+  padding: var(--space-3);
+  border: 2px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+
+.average {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.avgLabel {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.avgValue {
+  margin: 0 0 var(--space-2);
+}
+
+.addBtn {
+  margin-top: var(--space-2);
+}
+
+.form {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.pair {
+  display: grid;
+  gap: 0 var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.critical {
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  border: 3px solid var(--status-critical);
+  border-radius: var(--radius-md);
+  background: var(--status-critical-bg);
+  color: var(--status-critical);
+}
+
+.critical h2 {
+  margin-bottom: var(--space-3);
+}
+
+.critical p {
+  max-width: none;
+}
+
+.criticalBody {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.call {
+  color: inherit;
+  font-weight: 700;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 30rem) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.noteBox {
+  margin-bottom: var(--space-2);
+}
+
+.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.linkBtn {
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

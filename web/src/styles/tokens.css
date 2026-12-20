@@ -50,6 +50,10 @@
   --status-high-bg: #fbe7e1;
   --status-critical: #7a0f33;
   --status-critical-bg: #f7e1ea;
+
+  --chart-sbp: #0b5d66;
+  --chart-dia: #9a4f00;
+  --chart-grid: #cfd6d6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -75,6 +79,10 @@
     --status-high-bg: #40201a;
     --status-critical: #f4a3c0;
     --status-critical-bg: #3d1827;
+
+    --chart-sbp: #6bcad2;
+    --chart-dia: #f0b05c;
+    --chart-grid: #33403f;
   }
 }
 
@@ -105,4 +113,8 @@
   --status-high-bg: #40201a;
   --status-critical: #f4a3c0;
   --status-critical-bg: #3d1827;
+
+  --chart-sbp: #6bcad2;
+  --chart-dia: #f0b05c;
+  --chart-grid: #33403f;
 }

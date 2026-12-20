@@ -105,3 +105,10 @@ zdrowotne konsultuj z lekarzem."
 
 Purple gradients, hero banners, stat-card grids for their own sake, floating shadows, red/green-only status,
 ambient animations, jargon ("anomalia" → "odchylenie"), dense tables on phones, modal-first flows.
+
+## Charts and status in S10c
+
+Chart series use `--chart-sbp` (teal) and `--chart-dia` (amber), distinguished by marker shape (circle vs diamond) and
+line style (solid vs dashed), not by color alone. Threshold bands use the elevated status pair. Alert markers reuse the
+status glyphs (● info, ▲ warning, ■ critical). Display statuses: Normal ● "W normie", Borderline ▲ "Na granicy normy",
+Elevated ◆ "Podwyższone", Critical ■ "Wymaga uwagi".
