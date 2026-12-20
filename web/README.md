@@ -1,0 +1,57 @@
+# BP Bastion – web
+
+React 19 + TypeScript (strict) + Vite, React Router, TanStack Query. Design brief: [DESIGN.md](DESIGN.md).
+
+## Run
+
+```powershell
+# terminal 1: Api (Development) on http://127.0.0.1:5103, see the root CLAUDE.md "How to run"
+# terminal 2:
+cd web
+npm ci
+npm run dev        # http://localhost:5173, /api is proxied to the Api (override with API_URL)
+```
+
+| Script              | Purpose                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| `npm run build`     | `tsc --noEmit` + production bundle in `dist/`                |
+| `npm run lint`      | ESLint (type-aware, jsx-a11y, react-hooks)                   |
+| `npm run typecheck` | `tsc --noEmit`                                               |
+| `npm run format`    | Prettier (`format:check` for CI)                             |
+| `npm run api:gen`   | regenerate `src/api/schema.d.ts` from `openapi/openapi.json` |
+
+## Decisions
+
+- **API client: `openapi-typescript` + `openapi-fetch`.** Types come from the Api's OpenAPI document; `openapi-fetch`
+  (same author, MIT, ~2 kB) is the typed fetch wrapper over those types, so no hand-written DTOs exist. Orval was
+  rejected: it generates hooks and a runtime we would have to review.
+- **Generated code is committed** (`openapi/openapi.json` snapshot + `src/api/schema.d.ts`). CI (S12) needs only Node,
+  not a running Api. To refresh after a backend change: start the Development Api, then
+  `API_URL=http://127.0.0.1:5103 npm run api:gen -- --fetch`, and commit the diff. S12 can add a check that
+  regenerating produces no diff.
+- **Same origin.** The SPA calls relative `/api/...` URLs. Dev uses the Vite proxy, production serves SPA and Api behind
+  one host (S12). The refresh cookie (`Secure; HttpOnly; SameSite=Strict; Path=/api/auth`) therefore needs no CORS.
+- **Tokens.** The access token is held in a module variable only (`src/auth/tokenStore.ts`). The refresh token is the
+  HttpOnly cookie, invisible to scripts. On load, and ~60 s before expiry, `session.ts` calls `/api/auth/refresh`
+  (single flight in a tab, a Web Lock across tabs, because refresh tokens rotate and replay revokes the family).
+  A 401 on any other call triggers one refresh and one retry. Logout and failed refresh clear the TanStack cache.
+- **Errors.** `ApiError` carries status and the stable ProblemDetails `code` (ADR 0005). `describeError` maps code, then
+  status, to Polish text in `src/i18n/pl.ts`; the server's `detail` is never shown. Render errors are caught by
+  `ErrorBoundary` (outside the router) and `RouteError` (inside the shell).
+- **Linting guardrails.** `dangerouslySetInnerHTML` and `localStorage` are lint errors (storage is allowed only in
+  `src/theme/`, for the theme choice).
+- **ESLint 9, TypeScript 5.9.** `eslint-plugin-jsx-a11y` does not support ESLint 10 yet, and typescript-eslint /
+  openapi-typescript do not support TypeScript 6/7. Revisit when they do.
+- **Dependencies (runtime):** react, react-dom, react-router, @tanstack/react-query, openapi-fetch – all MIT.
+
+## Content-Security-Policy
+
+The build has no inline scripts or styles (CSS Modules compile to a file; no `style=` attributes). The Api/host should
+send, for the production build:
+
+```
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self';
+object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+```
+
+(The Vite dev server injects inline scripts for HMR; apply the policy to `vite preview`/production only.) S12 wires it.
