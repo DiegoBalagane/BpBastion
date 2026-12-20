@@ -71,6 +71,7 @@ builder.Services.AddScoped<IDomainEventListener<ReadingRemoved>>(sp => sp.GetReq
 builder.Services.AddSingleton(new ReportLimits(ReportOptions.Load(builder.Configuration).MaxRangeDays));
 builder.Services.AddScoped<RequestReportHandler>();
 builder.Services.AddScoped<GetReportStatusHandler>();
+builder.Services.AddScoped<ListReportsHandler>();
 builder.Services.AddScoped<DownloadReportHandler>();
 builder.Services.AddReportStorage(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddScoped<ListAlertsHandler>();

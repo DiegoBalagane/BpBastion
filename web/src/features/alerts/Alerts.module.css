@@ -1,0 +1,271 @@
+.lead,
+.muted {
+  color: var(--text-muted);
+}
+
+.muted {
+  font-size: var(--text-sm);
+}
+
+.section {
+  margin-bottom: var(--space-7);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.count {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 36rem;
+  justify-items: start;
+}
+
+.skeletons {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.listBox:focus {
+  outline: none;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.cardCritical {
+  border: 2px solid var(--status-critical);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cardHead h3 {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.explanation {
+  margin: var(--space-3) 0;
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-3);
+}
+
+.meta dt,
+.evidence dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.meta dd,
+.evidence dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details {
+  margin-bottom: var(--space-3);
+}
+
+.details summary {
+  display: inline-block;
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.evidence dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.empty {
+  max-width: 36rem;
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.empty p:last-child {
+  margin-bottom: 0;
+}
+
+.scroll {
+  position: relative; /* containing block for the visually hidden cell text, so it is clipped with the table */
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix caption {
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.matrix th,
+.matrix td {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.matrix thead th {
+  min-width: 9rem;
+  border-top: 0;
+  background: var(--bg);
+}
+
+.matrix tbody th,
+.matrix tfoot th,
+.matrix thead th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 8.5rem;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.matrix thead th:first-child {
+  background: var(--bg);
+}
+
+.matrix tfoot td,
+.matrix tfoot th {
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+
+.colId {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.cell_normal {
+  color: var(--status-normal);
+  background: var(--status-normal-bg);
+}
+
+.cell_borderline {
+  color: var(--status-elevated);
+  background: var(--status-elevated-bg);
+}
+
+.cell_critical {
+  color: var(--status-critical);
+  background: var(--status-critical-bg);
+}
+
+.none {
+  color: var(--text-muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

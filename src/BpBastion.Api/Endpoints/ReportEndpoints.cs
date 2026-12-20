@@ -21,6 +21,10 @@ internal static class ReportEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        reports.MapGet("/", ListAsync)
+            .WithName("ListReports")
+            .Produces<IReadOnlyList<ReportResponse>>();
+
         reports.MapGet("/{id:guid}", GetAsync)
             .WithName("GetReport")
             .Produces<ReportResponse>()
@@ -50,6 +54,15 @@ internal static class ReportEndpoints
         // A repeated request with the same id and range answers exactly like the first one (idempotent retry).
         var location = $"/api/reports/{result.Value}";
         return Results.Accepted(location, new ReportAcceptedResponse(result.Value, location));
+    }
+
+    private static async Task<IResult> ListAsync(
+        CurrentUser user,
+        ListReportsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var views = await handler.HandleAsync(user.Id, cancellationToken);
+        return Results.Ok(views.Select(ReportResponse.Of).ToList());
     }
 
     private static async Task<IResult> GetAsync(

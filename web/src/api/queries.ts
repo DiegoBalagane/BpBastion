@@ -135,3 +135,162 @@ export function useRemoveReading() {
     onSuccess: invalidate,
   });
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Alerts, detector comparison, reports, settings and account (S10d)
+// ---------------------------------------------------------------------------------------------------------------
+
+export type AlertStatus = components['schemas']['AlertStatus'];
+export type AlertSeverity = components['schemas']['AnomalySeverity'];
+export type DetectorComparison = components['schemas']['DetectorComparisonView'];
+export type ReportView = components['schemas']['ReportResponse'];
+export type ReportStatus = components['schemas']['ReportStatus'];
+export type UpdateSettings = components['schemas']['UpdateSettingsRequest'];
+
+export type AlertFilter = 'open' | 'acknowledged' | 'all';
+
+const reportKeys = { list: ['reports'] as const };
+export const comparisonKey = (from: string, to: string) => ['comparison', from, to] as const;
+
+export const alertListQuery = (filter: AlertFilter) =>
+  queryOptions({
+    queryKey: [...keys.alerts, 'list', filter] as const,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/alerts', {
+          params: { query: filter === 'all' ? {} : { status: filter } },
+          signal,
+        }),
+      ),
+    staleTime: 30_000,
+  });
+
+export const comparisonQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: comparisonKey(from, to),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/analysis/detector-comparison', { params: { query: { from, to } }, signal })),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+
+export function useAcknowledgeAlert() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST('/api/alerts/{id}/acknowledge', { params: { path: { id } } })),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.alerts }),
+        qc.invalidateQueries({ queryKey: ['comparison'] }),
+      ]),
+  });
+}
+
+/** POST /api/analysis/run answers 202: the work happens in the Worker, so refetch now and twice more shortly after. */
+export function useRunAnalysis() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/analysis/run', { body: { days: null } })),
+    onSuccess: () => {
+      const refetch = () =>
+        Promise.all([
+          qc.invalidateQueries({ queryKey: keys.alerts }),
+          qc.invalidateQueries({ queryKey: ['comparison'] }),
+        ]);
+      void refetch();
+      window.setTimeout(() => void refetch(), 4_000);
+      window.setTimeout(() => void refetch(), 12_000);
+    },
+  });
+}
+
+const TERMINAL: readonly ReportStatus[] = ['completed', 'failed'];
+export const isTerminal = (s: ReportStatus) => TERMINAL.includes(s);
+
+/**
+ * Polling interval for the report list: none once every report is terminal; otherwise it backs off with the age
+ * of the oldest active report (2 s -> 5 s -> 10 s -> 15 s). The saga times out after 10 minutes, so a report
+ * cannot stay active forever; the cap below stops polling a stuck one after 15 minutes.
+ */
+export function reportPollInterval(
+  reports: readonly ReportView[] | undefined,
+  now = Date.now(),
+): number | false {
+  if (!reports) return false;
+  const active = reports.filter((r) => !isTerminal(r.status));
+  if (active.length === 0) return false;
+  const oldestAgeMs = Math.max(...active.map((r) => now - Date.parse(r.requestedAtUtc)));
+  if (oldestAgeMs > 15 * 60_000) return false;
+  if (oldestAgeMs < 30_000) return 2_000;
+  if (oldestAgeMs < 120_000) return 5_000;
+  if (oldestAgeMs < 300_000) return 10_000;
+  return 15_000;
+}
+
+export const reportsQuery = () =>
+  queryOptions({
+    queryKey: reportKeys.list,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/reports', { signal })),
+    staleTime: 0,
+    refetchInterval: (query) => reportPollInterval(query.state.data),
+    // Polling pauses while the tab is hidden (TanStack default) and resumes on focus.
+  });
+
+export function useRequestReport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { from: string; to: string; reportId: string }) =>
+      unwrap(api.POST('/api/reports', { body: v })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: reportKeys.list }),
+  });
+}
+
+/** Downloads with the bearer header (never a token in the URL) and hands the PDF to the browser as a file. */
+export async function downloadReportFile(id: string, period: string): Promise<void> {
+  const { data, error, response } = await api.GET('/api/reports/{id}/download', {
+    params: { path: { id } },
+    parseAs: 'blob',
+  });
+  if (!response.ok || !data) throw toApiError(error, response);
+  saveBlob(data, `raport-cisnienie-${period}.pdf`);
+}
+
+export async function downloadMyData(): Promise<void> {
+  const { data, error, response } = await api.GET('/api/me/export', { parseAs: 'blob' });
+  if (!response.ok || !data) throw toApiError(error, response);
+  saveBlob(data, 'bp-bastion-moje-dane.json');
+}
+
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function useUpdateSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateSettings) => unwrap(api.PUT('/api/settings', { body })),
+    onSuccess: async (saved) => {
+      qc.setQueryData(keys.settings, saved);
+      // Thresholds, slot times and zone change how stored data is classified and which day is "today".
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['day'] }),
+        qc.invalidateQueries({ queryKey: ['history'] }),
+        qc.invalidateQueries({ queryKey: ['stats'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: (password: string) => unwrapEmpty(api.DELETE('/api/me', { body: { password } })),
+  });
+}

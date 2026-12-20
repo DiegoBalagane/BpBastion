@@ -32,6 +32,15 @@ public sealed class RequestReportHandler(IReportRequests reports, ReportLimits l
     }
 }
 
+/// <summary>The caller's recent reports for the Reports view (one query, newest first, bounded).</summary>
+public sealed class ListReportsHandler(IReportRequests reports)
+{
+    public const int Limit = 20;
+
+    public Task<IReadOnlyList<ReportStatusView>> HandleAsync(UserId userId, CancellationToken cancellationToken) =>
+        reports.ListAsync(userId, Limit, cancellationToken);
+}
+
 /// <summary>Status of one report for its owner; a foreign id answers NotFound like a missing one (ADR 0009).</summary>
 public sealed class GetReportStatusHandler(IReportRequests reports)
 {
