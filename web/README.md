@@ -69,3 +69,9 @@ object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
   thresholds (BR-5/BR-7); averages over windows come from the server.
 - **Chart data** is a pure transform (`features/history/model.ts`) inside `useMemo`; the chart is `memo`-ed, so tooltip
   hover and unrelated state never rebuild it.
+
+## S10d views
+
+`features/alerts` (list, filter, acknowledge, run analysis, detector matrix), `features/reports` (request form, list with
+polling, authenticated PDF download), `features/settings` (form, export, account deletion). Shared: `components/Announcer`
+(toasts/live regions), `Dialog`, `Segmented`. Decisions: `docs/adr/0027-alerts-reports-settings-ui.md`.

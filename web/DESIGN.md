@@ -112,3 +112,18 @@ Chart series use `--chart-sbp` (teal) and `--chart-dia` (amber), distinguished b
 line style (solid vs dashed), not by color alone. Threshold bands use the elevated status pair. Alert markers reuse the
 status glyphs (● info, ▲ warning, ■ critical). Display statuses: Normal ● "W normie", Borderline ▲ "Na granicy normy",
 Elevated ◆ "Podwyższone", Critical ■ "Wymaga uwagi".
+
+## Alerts, Reports, Settings (S10d)
+
+- **Alert severity** reuses the status shapes: ● Informacja, ▲ Ostrzeżenie, ■ Wymaga uwagi (glyph + text + color). The
+  critical card has a 2 px outline, never a red fill. Evidence is a collapsed `<details>` list of labelled numbers.
+- **Detector matrix** is a real `<table>` (caption, `scope` headers, totals in `<tfoot>`), cells carry glyph + count and
+  hidden text ("Ostrzeżenie, 1 alert"); the scroll wrapper is keyboard-focusable and the first column is sticky.
+- **Toasts** (`components/Announcer`): bottom-right/bottom on phones, polite vs assertive regions, errors persist until
+  dismissed. Every async result (acknowledge, analysis queued, report requested/completed/failed, download, settings
+  saved, export) goes through `useAnnounce()`.
+- **Dialog** (`components/Dialog`): native `<dialog>`; destructive action is a solid danger button, "Anuluj" first.
+- **Segmented** radio group for filters/ranges (arrow keys, ✓ cue besides color).
+- **Settings**: the threshold block carries a permanent amber warning that the defaults come from literature and are not
+  medical advice. The save button is not sticky, so it never covers a focused field (WCAG 2.4.11) or a toast.
+- No new libraries.

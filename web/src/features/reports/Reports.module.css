@@ -1,0 +1,128 @@
+.lead,
+.muted {
+  color: var(--text-muted);
+}
+
+.muted {
+  font-size: var(--text-sm);
+}
+
+.card {
+  max-width: 36rem;
+  margin-bottom: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.form > * {
+  max-width: 100%;
+}
+
+.summary:focus {
+  outline: none;
+}
+
+.summary ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.dates > * {
+  min-width: 0;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 36rem;
+  justify-items: start;
+}
+
+.listSection {
+  margin-top: var(--space-6);
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.listHead h2 {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.itemHead h3 {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  padding: var(--space-3);
+  border-left: 4px solid var(--status-critical);
+  background: var(--status-critical-bg);
+  color: var(--status-critical);
+  font-weight: 600;
+}
+
+.empty {
+  max-width: 36rem;
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.empty p:last-child {
+  margin-bottom: 0;
+}
