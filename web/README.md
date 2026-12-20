@@ -55,3 +55,17 @@ object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
 ```
 
 (The Vite dev server injects inline scripts for HMR; apply the policy to `vite preview`/production only.) S12 wires it.
+
+## S10c: Today and History
+
+- **Chart: Recharts 3.11 (MIT).** One dependency, keyboard tooltip via its accessibility layer (arrow keys on the focused
+  chart), themable through CSS variables passed as SVG presentation attributes (no inline style, strict-CSP friendly).
+  visx was rejected: it needs several packages and hand-built axes/tooltips for the same result. The chart is loaded with
+  `React.lazy` (about 120 kB gzip), so Today and the table view never download it.
+- **Data layer:** `src/api/queries.ts` (query options + mutations). Writes are pessimistic (server enforces BR-1…BR-4 and
+  a rate limit) and invalidate the `day`, `history`, `stats` and `alerts` key prefixes. History keeps the previous range
+  on screen while a new one loads (`keepPreviousData`). Range, view and custom dates live in the URL (`?zakres=&widok=`).
+- **Classification of single values** (slot average, critical badge) is computed client-side from `GET /api/settings`
+  thresholds (BR-5/BR-7); averages over windows come from the server.
+- **Chart data** is a pure transform (`features/history/model.ts`) inside `useMemo`; the chart is `memo`-ed, so tooltip
+  hover and unrelated state never rebuild it.
