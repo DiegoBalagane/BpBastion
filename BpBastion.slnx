@@ -7,6 +7,12 @@
     <Project Path="src/BpBastion.Infrastructure/BpBastion.Infrastructure.csproj" />
     <Project Path="src/BpBastion.Worker/BpBastion.Worker.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BpBastion.ArchitectureTests/BpBastion.ArchitectureTests.csproj" />
+    <Project Path="tests/BpBastion.Application.Tests/BpBastion.Application.Tests.csproj" />
+    <Project Path="tests/BpBastion.Detectors.Tests/BpBastion.Detectors.Tests.csproj" />
+    <Project Path="tests/BpBastion.Domain.Tests/BpBastion.Domain.Tests.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/BpBastion.SeedGenerator/BpBastion.SeedGenerator.csproj" />
   </Folder>

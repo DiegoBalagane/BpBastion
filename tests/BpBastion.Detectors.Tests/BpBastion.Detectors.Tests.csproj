@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.Detectors.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BpBastion.Domain\BpBastion.Domain.csproj" />
+    <ProjectReference Include="..\..\tools\BpBastion.SeedGenerator\BpBastion.SeedGenerator.csproj" />
+    <!-- Only for the real ML.NET scorer (MlNetStreamScorer, internal, exposed through InternalsVisibleTo). -->
+    <ProjectReference Include="..\..\src\BpBastion.Infrastructure\BpBastion.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

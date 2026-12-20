@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="BpBastion.Detectors.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Serilog.AspNetCore and the health-check/HTTP types of the observability module need the shared framework. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

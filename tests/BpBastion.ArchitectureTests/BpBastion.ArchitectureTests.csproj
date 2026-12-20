@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.ArchitectureTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BpBastion.Domain\BpBastion.Domain.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Application\BpBastion.Application.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Contracts\BpBastion.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Infrastructure\BpBastion.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Api\BpBastion.Api.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Worker\BpBastion.Worker.csproj" />
+  </ItemGroup>
+
+</Project>
