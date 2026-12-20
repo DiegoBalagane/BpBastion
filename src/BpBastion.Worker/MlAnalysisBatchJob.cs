@@ -1,4 +1,5 @@
 using BpBastion.Application.Analysis;
+using BpBastion.Infrastructure.Observability;
 using Quartz;
 
 namespace BpBastion.Worker;
@@ -16,6 +17,7 @@ public sealed partial class MlAnalysisBatchJob(EnqueueMlAnalysisBatchHandler han
     public async Task Execute(IJobExecutionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        using var activity = BpTelemetry.StartJob("ml-analysis-batch");
         var queued = await handler.HandleAsync(context.CancellationToken);
         LogQueued(logger, queued);
     }

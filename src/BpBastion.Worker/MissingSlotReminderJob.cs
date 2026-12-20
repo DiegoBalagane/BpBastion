@@ -1,4 +1,5 @@
 using BpBastion.Application.Reminders;
+using BpBastion.Infrastructure.Observability;
 using Quartz;
 
 namespace BpBastion.Worker;
@@ -17,6 +18,7 @@ public sealed partial class MissingSlotReminderJob(DispatchSlotRemindersHandler 
     public async Task Execute(IJobExecutionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        using var activity = BpTelemetry.StartJob("missing-slot-reminders");
         var result = await handler.HandleAsync(context.CancellationToken);
 
         foreach (var zone in result.UnmappedZones)

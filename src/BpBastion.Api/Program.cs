@@ -16,6 +16,7 @@ using BpBastion.Domain.Measurements;
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Analysis;
 using BpBastion.Infrastructure.Messaging;
+using BpBastion.Infrastructure.Observability;
 using BpBastion.Infrastructure.Reports;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,12 @@ using Microsoft.AspNetCore.Routing;
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
+
+// Observability (spec 5.10, ADR 0028): Serilog with redaction, OpenTelemetry traces and metrics, readiness checks.
+const string serviceName = "bpbastion-api";
+builder.AddBpLogging(serviceName);
+builder.Services.AddBpTelemetry(builder.Configuration, builder.Environment, serviceName);
+builder.Services.AddBpHealthChecks();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -125,6 +132,7 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseBpRequestLogging();
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStatusCodePages();
@@ -133,6 +141,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
+app.MapBpHealthEndpoints(isDevelopment);
 app.MapMeasurementEndpoints();
 app.MapStatsEndpoints();
 app.MapAlertEndpoints();
