@@ -93,6 +93,12 @@ internal sealed class ReportRequests(BpDbContext db, IPublishEndpoint publisher)
                 row.FailedStep);
     }
 
+    public async Task<string?> FindPdfKeyAsync(UserId userId, Guid reportId, CancellationToken cancellationToken) =>
+        await db.ReportSagas.AsNoTracking()
+            .Where(s => s.CorrelationId == reportId && s.UserId == userId.Value && s.CurrentState == ReportStates.Completed)
+            .Select(s => s.PdfKey)
+            .FirstOrDefaultAsync(cancellationToken);
+
     private Task<Owner?> FindOwnerAsync(Guid reportId, CancellationToken cancellationToken) =>
         db.ReportSagas.AsNoTracking()
             .Where(s => s.CorrelationId == reportId)

@@ -18,6 +18,10 @@ public static class ReportErrors
         "reports.not_ready",
         "The report file is not available yet.");
 
+    public static readonly Error FileMissing = Error.NotFound(
+        "reports.file_missing",
+        "The report file is no longer available.");
+
     public static readonly Error DateOutOfRange = Error.Validation(
         "reports.date_out_of_range",
         $"Dates must be between {MeasurementRequestErrors.EarliestDate:yyyy-MM-dd} and {MeasurementRequestErrors.LatestDate:yyyy-MM-dd}.");

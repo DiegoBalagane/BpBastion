@@ -1,7 +1,16 @@
 namespace BpBastion.Application.Notifications;
 
 /// <summary>One outgoing e-mail. The bodies may hold health values (the e-mail is the product); never log them.</summary>
-public sealed record EmailMessage(string ToAddress, string? ToName, string Subject, string TextBody, string HtmlBody);
+public sealed record EmailMessage(
+    string ToAddress,
+    string? ToName,
+    string Subject,
+    string TextBody,
+    string HtmlBody,
+    IReadOnlyList<EmailAttachment>? Attachments = null);
+
+/// <summary>A file attached to an e-mail (the report PDF). The bytes are health data: never log them.</summary>
+public sealed record EmailAttachment(string FileName, string ContentType, ReadOnlyMemory<byte> Content);
 
 /// <summary>Port to the outside world for e-mail (spec 5.2 Notifications). The SMTP adapter lives in Infrastructure.</summary>
 public interface INotificationSender
