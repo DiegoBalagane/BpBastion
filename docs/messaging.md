@@ -42,7 +42,7 @@ flowchart LR
 
 Every consumer queue also has a `_skipped` queue (messages MassTransit cannot deserialize or route to a consumer). The `quartz` queue belongs to the scheduler (ADR 0020); never replay it.
 
-Queues that exist today: `alert-notifications`, `alert-notifications-critical`. The other queues of spec 5.5 (`reminders`, `report-*`, `analysis-batch`) arrive with their sessions; each one must also be added to `QueueNames.Replayable`.
+Queues that exist today: `alert-notifications`, `alert-notifications-critical`, `report-saga`, `report-collect`, `report-render`, `report-email`. The other queues of spec 5.5 (`reminders`, `analysis-batch`) arrive with their sessions; each one must also be added to `QueueNames.Replayable`.
 
 ### Why two message types for alerts
 
@@ -112,3 +112,26 @@ Good to know:
 - Messages of erased users are not filtered by the replayer; the consumer finds no alert and skips them (`SkippedMissing`). Purging a queue is done in RabbitMQ Management.
 - Audit: each call logs one warning from category `BpBastion.Audit.DeadLetterReplay` with the admin's user id, the queue, counts and the moved message ids (event ids 5001 replayed, 5002 rejected). No content.
 - Granting the role is a manual step (ADR 0016): insert the user into `auth.UserRole` for the `Admin` role, then log in again so the token carries the role.
+
+## Doctor report saga (ADR 0022)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Initial: POST /api/reports (row + RequestDoctorReport in one transaction)
+    Initial --> Collecting: RequestDoctorReport / publish CollectReportData, schedule timeout
+    Collecting --> Rendering: ReportDataCollected / publish RenderReportPdf
+    Rendering --> Delivering: ReportPdfRendered / publish SendReportEmail
+    Delivering --> Completed: ReportEmailSent / cancel timeout
+    Collecting --> Failed: Fault of CollectReportData or timeout
+    Rendering --> Failed: Fault of RenderReportPdf or timeout
+    Delivering --> Failed: Fault of SendReportEmail or timeout
+```
+
+| Queue | Consumer (Worker) | Prefetch / concurrency | Redelivery |
+|---|---|---|---|
+| `report-saga` | `ReportGenerationStateMachine` (EF repository, optimistic) | 16 / 8 | global (`Messaging:Retry`) |
+| `report-collect` | stub until S07b | 8 / 4 | `Reports:StepRedeliveryIntervals` (30 s, 2 min) |
+| `report-render` | stub until S07b | 2 / 2 | same |
+| `report-email` | stub until S07b | 8 / 2 | same |
+
+Configuration (Worker): `Reports:SagaTimeout` (default 10 min), `Reports:StepRedeliveryIntervals`. Api: `Reports:MaxRangeDays` (366). Temporary stub drills (Worker, S07a only): `ReportStubs:Enabled` (false = no step answers, for the timeout drill), `ReportStubs:StepDelay` (2 s), `ReportStubs:FailStep` (`collect`/`render`/`email`, Development only). Status: `GET /api/reports/{id}` (`requested`, `collecting`, `rendering`, `delivering`, `completed`, `failed` with `failureCode` `step_faulted`/`timed_out` and `failedStep`).

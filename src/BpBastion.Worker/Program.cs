@@ -1,7 +1,9 @@
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
+using BpBastion.Infrastructure.Reports;
 using BpBastion.Worker.Consumers;
+using BpBastion.Worker.Consumers.ReportStubs;
 using BpBastion.Worker.Health;
 using MassTransit;
 using Microsoft.AspNetCore.Builder;
@@ -38,11 +40,24 @@ builder.Services.AddQuartz(q =>
 });
 builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
+// Doctor report saga (spec 5.4.B, ADR 0022) and its TEMPORARY step stubs (S07a; S07b replaces them).
+builder.Services.AddSingleton(ReportOptions.Load(builder.Configuration));
+var reportStubs = ReportStubOptions.Load(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(reportStubs);
+
 builder.Services.AddBpMessaging(
     builder.Configuration,
     MessagingRole.Consumer,
     (x, _) =>
     {
+        x.AddReportSaga();
+        if (reportStubs.Enabled)
+        {
+            x.AddConsumer<CollectReportDataStubConsumer, CollectReportDataStubDefinition>();
+            x.AddConsumer<RenderReportPdfStubConsumer, RenderReportPdfStubDefinition>();
+            x.AddConsumer<SendReportEmailStubConsumer, SendReportEmailStubDefinition>();
+        }
+
         x.AddPublishMessageScheduler();
         x.AddQuartzConsumers(o =>
         {

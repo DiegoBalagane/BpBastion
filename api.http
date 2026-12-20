@@ -119,3 +119,18 @@ Authorization: Bearer {{adminToken}}
 ### Same for Critical alerts
 POST {{host}}/api/admin/queues/alert-notifications-critical/replay
 Authorization: Bearer {{adminToken}}
+
+### S07a: request a doctor report (202 + id; send reportId to make retries idempotent; same id + other range -> 409)
+POST {{host}}/api/reports
+Authorization: {{auth}}
+Content-Type: application/json
+
+{ "from": "2026-11-01", "to": "2026-11-30", "reportId": "0194a000-0000-7000-8000-00000000a001" }
+
+### Report status: requested | collecting | rendering | delivering | completed | failed (foreign/unknown id -> 404)
+GET {{host}}/api/reports/0194a000-0000-7000-8000-00000000a001
+Authorization: {{auth}}
+
+### Download: 409 reports.not_ready until S07b stores the PDF
+GET {{host}}/api/reports/0194a000-0000-7000-8000-00000000a001/download
+Authorization: {{auth}}

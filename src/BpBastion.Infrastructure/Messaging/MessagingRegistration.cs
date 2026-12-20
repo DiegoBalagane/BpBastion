@@ -83,20 +83,23 @@ public static class MessagingRegistration
     /// NFR-RES pipeline for one receive endpoint, outermost first: scheduled redelivery (Quartz, ADR 0020), then
     /// immediate retries, then the EF consumer inbox/outbox, so every retry runs in a fresh transaction and an
     /// already consumed message id is acknowledged without running the consumer again.
+    /// <paramref name="redeliveryIntervals"/> overrides the global intervals for queues with a tighter time budget
+    /// (the report steps, ADR 0022).
     /// </summary>
     public static void UseBpResilience(
         this IReceiveEndpointConfigurator endpoint,
         IRegistrationContext context,
         MessagingOptions options,
         int prefetchCount,
-        int concurrentMessageLimit)
+        int concurrentMessageLimit,
+        IReadOnlyList<TimeSpan>? redeliveryIntervals = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(options);
 
         endpoint.PrefetchCount = prefetchCount;
         endpoint.ConcurrentMessageLimit = concurrentMessageLimit;
-        endpoint.UseScheduledRedelivery(r => r.Intervals([.. options.Retry.RedeliveryIntervals]));
+        endpoint.UseScheduledRedelivery(r => r.Intervals([.. redeliveryIntervals ?? options.Retry.RedeliveryIntervals]));
         endpoint.UseMessageRetry(r => r.Immediate(options.Retry.ImmediateRetries));
         endpoint.UseEntityFrameworkOutbox<BpDbContext>(context);
     }
