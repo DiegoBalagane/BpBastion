@@ -1,8 +1,10 @@
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
+using BpBastion.Infrastructure.Reminders;
 using BpBastion.Infrastructure.Reports;
 using BpBastion.Infrastructure.Reports.Storage;
+using BpBastion.Worker;
 using BpBastion.Worker.Consumers;
 using BpBastion.Worker.Consumers.Reports;
 using BpBastion.Worker.Health;
@@ -17,6 +19,7 @@ var builder = WebApplication.CreateSlimBuilder(args);
 
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddReminders(builder.Configuration);
 var connectionString = builder.Configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
     ?? throw new InvalidOperationException($"Connection string '{DependencyInjection.ConnectionStringName}' is not configured.");
 
@@ -38,6 +41,15 @@ builder.Services.AddQuartz(q =>
         store.UseSystemTextJsonSerializer();
         store.UseClustering();
     });
+
+    // Slot reminders (spec 5.4.C, ADR 0024): every minute, on the minute. Misfire = DoNothing: the scan is a state-based
+    // evaluation ("overdue now and not reminded"), so one run after downtime covers everything the missed runs would
+    // have found; replaying each missed minute would only repeat the same query.
+    q.AddJob<MissingSlotReminderJob>(j => j.WithIdentity(MissingSlotReminderJob.Key).StoreDurably());
+    q.AddTrigger(t => t
+        .WithIdentity("missing-slot-reminders-every-minute", "reminders")
+        .ForJob(MissingSlotReminderJob.Key)
+        .WithCronSchedule("0 * * ? * *", c => c.WithMisfireHandlingInstructionDoNothing()));
 });
 builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
@@ -64,8 +76,10 @@ builder.Services.AddBpMessaging(
         });
         x.AddConsumer<SendAlertNotificationConsumer, SendAlertNotificationConsumerDefinition>();
         x.AddConsumer<SendCriticalAlertNotificationConsumer, SendCriticalAlertNotificationConsumerDefinition>();
+        x.AddConsumer<SendReminderConsumer, SendReminderConsumerDefinition>();
     },
-    (_, cfg) => cfg.UsePublishMessageScheduler());
+    (_, cfg) => cfg.UsePublishMessageScheduler(),
+    busOutbox: true); // the reminder job publishes from outside a consumer, into the same transaction as ReminderSent
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
