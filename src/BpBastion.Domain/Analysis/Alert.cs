@@ -76,7 +76,10 @@ public sealed class Alert : AggregateRoot<AlertId>
 
         ArgumentNullException.ThrowIfNull(anomaly);
         ArgumentNullException.ThrowIfNull(clock);
-        return new Alert(AlertId.New(clock), userId, anomaly, BuildDedupKey(userId, anomaly), clock.GetUtcNow());
+        var alert = new Alert(AlertId.New(clock), userId, anomaly, BuildDedupKey(userId, anomaly), clock.GetUtcNow());
+        alert.Raise(new AlertRaised(
+            alert.Id, userId, alert.DetectorId, alert.Severity, alert.WindowFrom, alert.WindowTo, alert.OccurredAtUtc));
+        return alert;
     }
 
     /// <summary>BR-13: <c>user:detector:from:to:subject</c>, all ASCII, so it fits a unique index.</summary>
