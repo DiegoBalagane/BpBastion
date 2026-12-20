@@ -8,6 +8,7 @@ using BpBastion.Application.Statistics;
 using BpBastion.Domain.Analysis;
 using BpBastion.Infrastructure.Events;
 using BpBastion.Infrastructure.Identity;
+using BpBastion.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using BpBastion.Infrastructure.Persistence;
@@ -25,24 +26,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(configuration);
-
-        var connectionString = configuration.GetConnectionString(ConnectionStringName)
-            ?? throw new InvalidOperationException(
-                $"Connection string '{ConnectionStringName}' is not configured. "
-                + "Set ConnectionStrings__BpBastion (environment variable or user-secrets).");
-
-        services.TryAddSingleton(TimeProvider.System);
-
-        services.AddDbContext<BpDbContext>(options => options.UseSqlServer(
-            connectionString,
-            sql =>
-            {
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", BpDbContext.Schema);
-                sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery);
-                sql.EnableRetryOnFailure();
-            }));
+        var connectionString = AddPersistenceCore(services, configuration);
 
         AddIdentityStores(services, configuration);
 
@@ -64,6 +48,43 @@ public static class DependencyInjection
         services.AddScoped<IMeasurementHistory, MeasurementHistory>();
 
         return services;
+    }
+
+    /// <summary>
+    /// <see cref="BpDbContext"/> with the outbox bridge only, for processes that need the inbox/outbox tables but none
+    /// of the Api's use cases (the Worker).
+    /// </summary>
+    public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddPersistenceCore(services, configuration);
+        return services;
+    }
+
+    private static string AddPersistenceCore(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException(
+                $"Connection string '{ConnectionStringName}' is not configured. "
+                + "Set ConnectionStrings__BpBastion (environment variable or user-secrets).");
+
+        services.TryAddSingleton(TimeProvider.System);
+
+        // Scoped like the context: it publishes mapped domain events into the outbox of the same SaveChanges (ADR 0018).
+        services.AddScoped<OutboxBridgeInterceptor>();
+        services.AddDbContext<BpDbContext>((provider, options) => options
+            .UseSqlServer(
+                connectionString,
+                sql =>
+                {
+                    sql.MigrationsHistoryTable("__EFMigrationsHistory", BpDbContext.Schema);
+                    sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery);
+                    sql.EnableRetryOnFailure();
+                })
+            .AddInterceptors(provider.GetRequiredService<OutboxBridgeInterceptor>()));
+        return connectionString;
     }
 
     private static void AddIdentityStores(IServiceCollection services, IConfiguration configuration)
