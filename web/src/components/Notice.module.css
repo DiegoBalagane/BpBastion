@@ -1,0 +1,27 @@
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-md);
+}
+
+.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.info {
+  background: var(--status-normal-bg);
+  color: var(--status-normal);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.icon {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}

@@ -1,0 +1,33 @@
+.empty {
+  max-width: 36rem;
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.empty p {
+  margin-bottom: var(--space-2);
+}
+
+.soon {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.auth {
+  max-width: var(--form-max);
+  margin: var(--space-4) auto 0;
+}
+
+.card {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.switch {
+  margin: var(--space-5) 0 0;
+  text-align: center;
+}
