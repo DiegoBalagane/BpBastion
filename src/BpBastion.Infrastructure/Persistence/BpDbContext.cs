@@ -1,12 +1,16 @@
 using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Measurements;
 using BpBastion.Domain.Settings;
+using BpBastion.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using BpBastion.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace BpBastion.Infrastructure.Persistence;
 
-public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbContext(options)
+public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public const string Schema = "bp";
 
@@ -15,6 +19,11 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbConte
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
 
     public DbSet<Alert> Alerts => Set<Alert>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>Fixed id so the seeded Admin role is identical in every environment.</summary>
+    public static readonly Guid AdminRoleId = new("5f0c1b7e-3c1a-4d57-9a0e-2b1d6a7c8e01");
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -28,11 +37,28 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbConte
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(modelBuilder);
-        modelBuilder.HasDefaultSchema(Schema);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(BpDbContext).Assembly);
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.HasDefaultSchema(Schema);
+        base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>(b =>
+        {
+            b.ToTable("User", "auth");
+            b.Property(u => u.DisplayName).HasMaxLength(80).IsRequired();
+            b.Property(u => u.CreatedAtUtc).HasConversion<UtcInstantConverter>().HasColumnType("datetime2(3)");
+        });
+        builder.Entity<IdentityRole<Guid>>(b =>
+        {
+            b.ToTable("Role", "auth");
+            b.HasData(new IdentityRole<Guid> { Id = AdminRoleId, Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "admin-role-v1" });
+        });
+        builder.Entity<IdentityUserRole<Guid>>().ToTable("UserRole", "auth");
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("UserClaim", "auth");
+        builder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogin", "auth");
+        builder.Entity<IdentityRoleClaim<Guid>>().ToTable("RoleClaim", "auth");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("UserToken", "auth");
+        builder.ApplyConfigurationsFromAssembly(typeof(BpDbContext).Assembly);
     }
 
     /// <summary>
@@ -42,6 +68,8 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbConte
     private void PrepareAggregateWrites()
     {
         ChangeTracker.DetectChanges();
+
+        StampReadingOwners();
 
         foreach (var sessionEntry in ChangeTracker.Entries<MeasurementSession>())
         {
@@ -89,6 +117,33 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options) : DbConte
             {
                 dayEntry.Property(d => d.UserId).IsModified = true;
             }
+        }
+    }
+
+    /// <summary>
+    /// Copies the owning user onto every new reading (ADR 0017): the temporal history keeps it, so erasure and export
+    /// can find revisions of readings whose session or day no longer exists.
+    /// </summary>
+    private void StampReadingOwners()
+    {
+        var added = ChangeTracker.Entries<Reading>().Where(e => e.State == EntityState.Added).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        var owners = ChangeTracker.Entries<MeasurementDay>().ToDictionary(e => e.Entity.Id, e => e.Entity.UserId);
+        var sessionDays = ChangeTracker.Entries<MeasurementSession>()
+            .ToDictionary(e => e.Property<Guid>("Id").CurrentValue, e => e.Property<MeasurementDayId>("DayId").CurrentValue);
+        foreach (var entry in added)
+        {
+            var sessionId = entry.Property<Guid>("SessionId").CurrentValue;
+            if (!sessionDays.TryGetValue(sessionId, out var dayId) || !owners.TryGetValue(dayId, out var userId))
+            {
+                throw new InvalidOperationException("A new reading was saved without its owning day being tracked.");
+            }
+
+            entry.Property<BpBastion.Domain.Common.UserId>(ReadingConfiguration.OwnerUserId).CurrentValue = userId;
         }
     }
 }

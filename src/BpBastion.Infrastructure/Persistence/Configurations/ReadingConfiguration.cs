@@ -7,18 +7,14 @@ namespace BpBastion.Infrastructure.Persistence.Configurations;
 internal sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
 {
     public const string Ordinal = nameof(Ordinal);
+    public const string OwnerUserId = "UserId";
 
     public void Configure(EntityTypeBuilder<Reading> builder)
     {
         builder.ToTable("Reading", t =>
         {
-            // BR-14: every correction or removal is kept in bp.ReadingHistory.
-            t.IsTemporal(h =>
-            {
-                h.UseHistoryTable("ReadingHistory", "bp");
-                h.HasPeriodStart("ValidFrom");
-                h.HasPeriodEnd("ValidTo");
-            });
+            // BR-14: corrections and removals are kept in bp.ReadingRevision by trigger trg_Reading_Revision (ADR 0017).
+            t.HasTrigger("trg_Reading_Revision");
 
             // Defense in depth for BR-1 / BR-2 (the domain is the primary guard).
             t.HasCheckConstraint(
@@ -44,6 +40,9 @@ internal sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
 
         // Insertion order inside the session; assigned by BpDbContext on insert, never reused.
         builder.Property<int>(Ordinal).IsRequired();
+
+        // Denormalised owner (ADR 0017); lives on in the temporal history table.
+        builder.Property<BpBastion.Domain.Common.UserId>(OwnerUserId).HasConversion<UserIdConverter>().IsRequired();
 
         builder.ComplexProperty(r => r.Values, values =>
         {
