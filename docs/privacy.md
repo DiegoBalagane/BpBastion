@@ -20,6 +20,6 @@ Any session that adds per-user data (tables, files, saga rows, outbox rows tied 
 
 Not per-user: `auth.Role` (shared Admin role), `__EFMigrationsHistory`, `bp.OutboxState` and `bp.InboxState` (ids and timestamps only, no body), `quartz.QRTZ_LOCKS`/`QRTZ_SCHEDULER_STATE`.
 
-Known gap (S06a, ADR 0018): copies of integration messages outside SQL tables the eraser owns — RabbitMQ queues (including `*_error` and `*_skipped`) and scheduled redeliveries in `quartz.QRTZ_JOB_DETAILS` / `QRTZ_TRIGGERS` (at most ~21 minutes) — are not erased by `DELETE /api/me`. They carry ids and classification only (ADR 0019); the admin replay/purge tool for poison messages (spec 5.5) must drop messages of erased users.
+Known gap (S06a, ADR 0018): copies of integration messages outside SQL tables the eraser owns — RabbitMQ queues (including `*_error` and `*_skipped`) and scheduled redeliveries in `quartz.QRTZ_JOB_DETAILS` / `QRTZ_TRIGGERS` (at most ~21 minutes) — are not erased by `DELETE /api/me`. They carry ids and classification only (ADR 0019); the admin replay (S06b, `docs/messaging.md`) does not filter erased users: the consumer finds no alert for them and skips the message. Purging a queue is done in RabbitMQ Management.
 
 Logs hold ids only (no e-mails, tokens or health values). Backups are outside the application; their retention must be set by the operator.
