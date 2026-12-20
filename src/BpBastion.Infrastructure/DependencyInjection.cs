@@ -43,7 +43,7 @@ public static class DependencyInjection
         services.AddScoped<BpBastion.Application.Reports.IReportRequests, Reports.ReportRequests>();
 
         // Dapper read side (ADR 0014): its own scoped connection, one round trip per query.
-        services.AddScoped<IReadConnectionFactory>(_ => new ReadConnectionFactory(connectionString));
+        services.AddScoped<IReadConnectionFactory>(sp => ReadConnectionFactory.Create(sp, connectionString));
         services.AddScoped<IHistoryQuery, HistoryQuery>();
         services.AddScoped<IStatsQuery, StatsQuery>();
         services.AddScoped<IMeasurementHistory, MeasurementHistory>();
