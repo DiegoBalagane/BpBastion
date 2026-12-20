@@ -74,6 +74,9 @@ public sealed class RabbitMqOptions
 
     public ushort Port { get; set; } = 5672;
 
+    /// <summary>Management API port; only the Worker queue-length gauge uses it (S11).</summary>
+    public ushort ManagementPort { get; set; } = 15672;
+
     public string VirtualHost { get; set; } = "/";
 
     public string Username { get; set; } = string.Empty;
