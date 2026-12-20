@@ -62,15 +62,26 @@ internal static class ReportEndpoints
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(ReportResponse.Of(result.Value));
     }
 
-    /// <summary>Stub until S07b stores the PDF: an owned report answers 409, whatever its status.</summary>
+    /// <summary>
+    /// Streams the PDF to its owner only. A foreign or unknown id answers 404 exactly like a missing one; a report that
+    /// is not completed answers 409. The file name is built from the date range, never from user text.
+    /// </summary>
     private static async Task<IResult> DownloadAsync(
         Guid id,
+        HttpContext http,
         CurrentUser user,
-        GetReportStatusHandler handler,
+        DownloadReportHandler handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(user.Id, id, cancellationToken);
-        return result.IsFailure ? result.Error.ToProblem() : ReportErrors.NotReady.ToProblem();
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        // Health data: never cache, in any hop.
+        http.Response.Headers.CacheControl = "private, no-store";
+        return Results.File(result.Value.Content, SendReportEmailHandler.PdfContentType, result.Value.FileName);
     }
 }
 

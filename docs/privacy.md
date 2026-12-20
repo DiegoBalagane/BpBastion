@@ -18,7 +18,7 @@ Any session that adds per-user data (tables, files, saga rows, outbox rows tied 
 | `bp.Alert` | `alerts` | `UserDataEraser` |
 | `bp.ReportSagaState` (report id, range, status, timestamps, failure code; storage keys) | `reports` | `UserDataEraser` (any state; later messages of a running saga are discarded, ADR 0022) |
 | `bp.OutboxMessage` (undelivered `AlertRaised` / report saga messages: ids, user id, dates, storage keys) | not exported (transient copy of ids already in `alerts` / `reports`; delivered rows are deleted within seconds) | `UserDataEraser` (body contains the user id) |
-| Report files (data snapshot, PDF) | arrive in S07b | S07b MUST delete them through `IReportStorage` in `UserDataEraser` and list them here |
+| Report files (rendered PDF; the data snapshot exists only between the collect and render steps) | not exported (derived from the readings and alerts already in the export; the `reports` section lists each report) | `UserDataEraser` through `IReportStorage.DeleteAllForUserAsync` (whole `{root}/{userId}` folder, before the database rows; ADR 0023) |
 
 Not per-user: `auth.Role` (shared Admin role), `__EFMigrationsHistory`, `bp.OutboxState` and `bp.InboxState` (ids and timestamps only, no body), `quartz.QRTZ_LOCKS`/`QRTZ_SCHEDULER_STATE`.
 
