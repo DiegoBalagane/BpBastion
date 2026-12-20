@@ -6,6 +6,7 @@
 
 @host = http://localhost:5103
 @auth = DevAuth
+@adminToken = paste-an-admin-access-token-here
 @date = 2026-12-19
 @readingId = 00000000-0000-0000-0000-000000000000
 
@@ -109,3 +110,12 @@ Authorization: {{auth}}
 ### Acknowledge an alert (idempotent; foreign or unknown id -> 404 alerts.not_found)
 POST {{host}}/api/alerts/00000000-0000-0000-0000-000000000000/acknowledge
 Authorization: {{auth}}
+
+### S06b: replay poison messages from alert-notifications_error (Admin role required; see docs/messaging.md)
+### Needs a JWT of a user in role Admin (DevAuth has no roles): log in, then use the access token.
+POST {{host}}/api/admin/queues/alert-notifications/replay?max=50
+Authorization: Bearer {{adminToken}}
+
+### Same for Critical alerts
+POST {{host}}/api/admin/queues/alert-notifications-critical/replay
+Authorization: Bearer {{adminToken}}

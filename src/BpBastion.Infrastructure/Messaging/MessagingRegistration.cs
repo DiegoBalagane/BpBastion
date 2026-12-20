@@ -101,3 +101,14 @@ public static class MessagingRegistration
         endpoint.UseEntityFrameworkOutbox<BpDbContext>(context);
     }
 }
+
+public static class DeadLetterReplayRegistration
+{
+    /// <summary>Admin replay of <c>_error</c> queues (spec 5.5). Needs <see cref="MessagingOptions"/> from <c>AddBpMessaging</c>.</summary>
+    public static IServiceCollection AddDeadLetterReplay(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<BpBastion.Application.Messaging.IDeadLetterReplayer, RabbitMqDeadLetterReplayer>();
+        return services;
+    }
+}

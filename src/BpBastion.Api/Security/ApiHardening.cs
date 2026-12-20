@@ -71,6 +71,18 @@ internal static class ApiHardening
             options.AddPolicy(AuthEndpoints.AuthRateLimitPolicy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
                 "auth-ip:" + httpContext.Connection.RemoteIpAddress,
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermits, Window = authWindow, QueueLimit = 0 }));
+            // Admin replay moves broker messages: few calls per admin, however many requests an attacker with a stolen token sends.
+            var replayPermits = builder.Configuration.GetValue("RateLimiting:AdminReplay:PermitLimit", 5);
+            var replayWindow = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:AdminReplay:WindowSeconds", 60));
+            options.AddPolicy(AdminMessagingEndpoints.ReplayRateLimitPolicy, httpContext =>
+            {
+                var key = CurrentUser.TryGetUserId(httpContext.User, out var userId)
+                    ? "admin-replay-user:" + userId
+                    : "admin-replay-ip:" + httpContext.Connection.RemoteIpAddress;
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    key,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = replayPermits, Window = replayWindow, QueueLimit = 0 });
+            });
             options.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

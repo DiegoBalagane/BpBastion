@@ -26,6 +26,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 // Bus outbox (ADR 0018): integration events are written with the aggregate and relayed to RabbitMQ after commit.
 builder.Services.AddBpMessaging(builder.Configuration, MessagingRole.Publisher);
+builder.Services.AddDeadLetterReplay();
 builder.Services.AddScoped<RecordReadingHandler>();
 builder.Services.AddScoped<CorrectReadingHandler>();
 builder.Services.AddScoped<RemoveReadingHandler>();
@@ -125,6 +126,7 @@ app.MapAlertEndpoints();
 app.MapAuthEndpoints();
 app.MapSettingsEndpoints();
 app.MapMeEndpoints();
+app.MapAdminMessagingEndpoints();
 
 if (isDevelopment)
 {
