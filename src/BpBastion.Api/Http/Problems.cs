@@ -16,6 +16,20 @@ internal static class Problems
         Extensions = { ["code"] = code },
     };
 
+    /// <summary>Gives a framework-written 413 the same shape as our own problem documents.</summary>
+    public static void Complete(ProblemDetails problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        if (problem.Status != StatusCodes.Status413PayloadTooLarge || problem.Extensions.ContainsKey("code"))
+        {
+            return;
+        }
+
+        problem.Type = TypePrefix + ProblemCodes.TooLarge;
+        problem.Title = "The request body is too large.";
+        problem.Extensions["code"] = ProblemCodes.TooLarge;
+    }
+
     public static IResult ToProblem(this Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
