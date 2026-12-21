@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { PublicOnly, RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
 import { RouteError } from './components/RouteError';
@@ -6,7 +6,7 @@ import { pl } from './i18n/pl';
 import { AuthForm } from './pages/AuthForm';
 import { NotFound } from './pages/NotFound';
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <Layout />,
     errorElement: <RouteError />,
@@ -59,4 +59,6 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFound />, handle: { title: pl.pages.notFoundTitle } },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

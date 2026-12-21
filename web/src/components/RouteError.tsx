@@ -3,7 +3,7 @@ import { describeError } from '../api/problem';
 import { pl } from '../i18n/pl';
 import { ErrorPanel } from './ErrorPanel';
 
-/** Router-level error element: renders inside the shell, so nav, skip-link and disclaimer stay available. */
+/** Router-level error element. It replaces the whole shell (it sits on the layout route), so it carries its own disclaimer. */
 export function RouteError() {
   const error = useRouteError();
   if (isRouteErrorResponse(error) && error.status === 404) {
@@ -11,6 +11,7 @@ export function RouteError() {
       <ErrorPanel
         message={pl.pages.notFoundBody}
         actionLabel={pl.pages.backHome}
+        withDisclaimer
         onAction={() => window.location.assign('/')}
       />
     );
@@ -19,6 +20,7 @@ export function RouteError() {
     <ErrorPanel
       message={describeError(error)}
       actionLabel={pl.errors.reload}
+      withDisclaimer
       onAction={() => window.location.reload()}
     />
   );

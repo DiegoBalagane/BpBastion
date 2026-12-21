@@ -4,3 +4,7 @@ dist
 .env
 .env.*
 !.env.example
+coverage
+playwright-report
+test-results
+e2e/.auth
