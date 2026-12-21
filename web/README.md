@@ -18,6 +18,9 @@ npm run dev        # http://localhost:5173, /api is proxied to the Api (override
 | `npm run lint`      | ESLint (type-aware, jsx-a11y, react-hooks)                   |
 | `npm run typecheck` | `tsc --noEmit`                                               |
 | `npm run format`    | Prettier (`format:check` for CI)                             |
+| `npm run test`        | Vitest + Testing Library + MSW + axe (jsdom), no network      |
+| `npm run test:coverage` | same, with a coverage report in `coverage/`                |
+| `npm run e2e`         | Playwright scenario against the full compose stack (below)    |
 | `npm run api:gen`   | regenerate `src/api/schema.d.ts` from `openapi/openapi.json` |
 
 ## Decisions
@@ -75,3 +78,19 @@ object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
 `features/alerts` (list, filter, acknowledge, run analysis, detector matrix), `features/reports` (request form, list with
 polling, authenticated PDF download), `features/settings` (form, export, account deletion). Shared: `components/Announcer`
 (toasts/live regions), `Dialog`, `Segmented`. Decisions: `docs/adr/0027-alerts-reports-settings-ui.md`.
+
+## Tests (S13d)
+
+**Unit and component tests** (`npm run test`, ~15 s): the real route table and pages are rendered in jsdom, the Api is replaced by MSW handlers (`src/test/`; a request without a handler fails the test). Queries are by role, label and visible text. `src/routes.test.tsx` checks the disclaimer on every route and runs axe on the main views. Colour contrast is not checked in jsdom (no layout engine); it stays in the DESIGN.md token review.
+
+**End-to-end** (`npm run e2e`): one scenario, `e2e/critical-path.spec.ts`: register a throwaway user (credentials generated per run, never stored) -> critical reading -> alert -> ALARM e-mail in Mailpit -> report Completed -> downloaded file is a PDF carrying the disclaimer (text read with pdf.js). The user is deleted afterwards through `DELETE /api/me`. It needs the whole stack:
+
+```powershell
+docker compose -f deploy/docker-compose.yml up -d --build --wait   # repo root, deploy/.env from the example
+cd web
+npm ci
+npx playwright install chromium          # or set E2E_CHANNEL=chrome to use the installed Chrome
+npm run e2e
+```
+
+Environment: `E2E_BASE_URL` (default `http://localhost`), `E2E_MAILPIT_URL` (default `http://127.0.0.1:8025`), `E2E_CHANNEL`. If the stack runs on other ports (separate compose project), set the first two accordingly. Traces and screenshots are written to `test-results/` only for a failed run (both folders are gitignored). CI: unit tests on every PR; e2e on push to main, weekly and on demand (ADR 0031).
