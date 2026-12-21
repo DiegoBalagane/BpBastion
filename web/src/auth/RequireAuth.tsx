@@ -10,10 +10,19 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** Login/register: signed-in users go straight to the app. */
+/** Only same-app absolute paths are honoured: no `//host` or `https:` open redirects. */
+export function safeReturnPath(from: unknown): string {
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/';
+}
+
+/** Login/register: signed-in users go straight to the app (or back to the page they asked for). */
 export function PublicOnly() {
   const { status } = useAuth();
+  const location = useLocation();
   if (status === 'restoring') return <Spinner />;
-  if (status === 'authenticated') return <Navigate to="/" replace />;
+  if (status === 'authenticated') {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={safeReturnPath(from)} replace />;
+  }
   return <Outlet />;
 }
