@@ -105,7 +105,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Bad requests surface as exceptions so that GlobalExceptionHandler shapes every error response.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
-builder.Services.AddProblemDetails();
+// A body over the Kestrel limit is answered by the framework (status only, not through the exception handler), so the
+// stable code of ADR 0005 is added where that problem document is written.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => Problems.Complete(context.ProblemDetails));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.AddBpAuthentication();

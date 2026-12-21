@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BpBastion.Detectors.Tests" />
+    <InternalsVisibleTo Include="BpBastion.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

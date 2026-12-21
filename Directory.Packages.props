@@ -50,6 +50,9 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <!-- S13b: integration tests. Testcontainers.MsSql (MIT), Microsoft.AspNetCore.Mvc.Testing (MIT). -->
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

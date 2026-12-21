@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.IntegrationTests</RootNamespace>
+    <!-- CA2100: the tests build SQL from constants and fixed identifiers only. -->
+    <NoWarn>$(NoWarn);CA2100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BpBastion.Api\BpBastion.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The S04a reference scripts (expected values computed by db/reference/generate.mjs) run unchanged as fixtures. -->
+    <EmbeddedResource Include="..\..\db\reference\0*.sql" LogicalName="Reference.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
