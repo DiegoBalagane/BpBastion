@@ -253,6 +253,38 @@ public sealed class SagaTests(Containers containers)
     }
 
     [Fact]
+    public async Task LateEvents_AfterCompletion_ChangeNothing()
+    {
+        await using var host = await StartAsync();
+        await RequestAsync(host);
+        await WaitForStateAsync(ReportStates.Collecting);
+        await SendAsync(host, new ReportDataCollected(_report, _user.Value, "data-key"));
+        await WaitForStateAsync(ReportStates.Rendering);
+        await SendAsync(host, new ReportPdfRendered(_report, _user.Value, "pdf-key"));
+        await WaitForStateAsync(ReportStates.Delivering);
+        await SendAsync(host, new ReportEmailSent(_report, _user.Value));
+        var completed = await WaitForStateAsync(ReportStates.Completed);
+        await _commands.WaitAsync<SendReportEmail>();
+
+        Guid[] late =
+        [
+            await SendAsync(host, Request),
+            await SendAsync(host, new ReportDataCollected(_report, _user.Value, "late")),
+            await SendAsync(host, new ReportPdfRendered(_report, _user.Value, "late")),
+            await SendAsync(host, new ReportEmailSent(_report, _user.Value)),
+            await SendAsync(host, new ReportGenerationTimedOut(_report, _user.Value)),
+        ];
+        foreach (var id in late)
+        {
+            await host.UntilReceivedAsync(id);
+        }
+
+        await host.Harness.InactivityTask;
+        (await RowAsync()).ShouldBe(completed);
+        _commands.Count.ShouldBe(3);
+    }
+
+    [Fact]
     public async Task EventForAnUnknownReport_IsDiscarded_WithoutCreatingARow()
     {
         await using var host = await StartAsync();
