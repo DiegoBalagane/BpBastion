@@ -126,16 +126,16 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 
 ## Testing and coverage
 
-Tests are written in the final session of the plan: domain rules (parameterised), detectors on deterministic seed scenarios, T-SQL against reference values (Testcontainers), MassTransit harness tests for consumers and the report saga, an integration test against real RabbitMQ, architecture tests and message-contract snapshots. The CI workflow already runs `dotnet test` (Docker is available on the runners) and the frontend checks, so the suites run as soon as they exist. Until then the quality gates are the zero-warning build, `npm run lint`, `tsc`, the reference scripts in [db/reference](db/reference/README.md) and the manual smoke checks recorded per session in `CLAUDE.md`.
+`dotnet test` runs the .NET suites (Docker is needed for SQL Server, RabbitMQ and Mailpit containers): domain rules, application handlers, detectors on deterministic seed scenarios, architecture rules and message-contract snapshots, T-SQL and HTTP integration tests (ADR 0032), and messaging tests for consumers, the report saga, the reminder job, the report PDF and log safety (ADR 0033). The frontend suites run with `npm test` and `npm run e2e` in `web/` (ADR 0031).
 
-*Coverage figures will be added here when the suites land.*
+Line coverage: Domain 98 %, Application 85 %, Worker 97 %, Contracts 100 %, messaging infrastructure 83 %, web 83 %.
 
 ## CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main`, every pull request and weekly:
 
 - **backend:** restore, build with warnings as errors, `dotnet test`, and a vulnerable-package check that **fails** on any known vulnerability (direct or transitive);
-- **frontend:** `npm ci`, lint, type check, build, `npm test` once a test script exists, `npm audit --omit=dev` (fails on high/critical, lower severities are warnings);
+- **frontend:** `npm ci`, lint, type check, build, `npm test`, `npm audit --omit=dev` (fails on high/critical, lower severities are warnings);
 - **secrets:** gitleaks over the full history;
 - **images:** the three Docker images are built, not pushed;
 - **stack:** the compose stack starts from `deploy/.env.example`, waits for every healthcheck and answers through the front door.

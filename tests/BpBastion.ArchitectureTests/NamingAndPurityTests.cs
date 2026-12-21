@@ -116,7 +116,9 @@ public class NamingAndPurityTests
     {
         using var module = ModuleDefinition.ReadModule(assembly.Location);
         var offenders = new List<string>();
-        foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+        // `dotnet test --collect` weaves a tracker that reads the clock into the assembly under test.
+        var types = module.GetTypes().Where(t => !t.FullName.StartsWith("Coverlet.", StringComparison.Ordinal));
+        foreach (var method in types.SelectMany(t => t.Methods).Where(m => m.HasBody))
         {
             foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode.Code is Code.Call or Code.Callvirt))
             {

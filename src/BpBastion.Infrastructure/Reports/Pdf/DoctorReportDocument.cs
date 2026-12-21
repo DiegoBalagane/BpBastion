@@ -134,7 +134,7 @@ internal sealed class DoctorReportDocument(DoctorReportData data, DateOnly gener
 
             if (_s.IsPreliminary)
             {
-                box.Item().Text($"Średnia jest {ReportText.Preliminary}: po wyłączeniu pierwszego dnia zostało mniej niż 12 odczytów, a protokół zaleca co najmniej 12.")
+                box.Item().Text($"Średnia ma status „{ReportText.Preliminary}”: po wyłączeniu pierwszego dnia zostało mniej niż 12 odczytów, a protokół zaleca co najmniej 12.")
                     .FontSize(8).SemiBold().FontColor(PreliminaryText);
             }
 

@@ -30,3 +30,7 @@ Spec 3.5 and 5.4.B: a PDF report for the doctor is generated asynchronously in t
 - S13 harness tests must seed the saga instance in `Initial` (as the Api does) before publishing `RequestDoctorReport`.
 - With the defaults, a step that keeps failing for longer than about 2.5 minutes ends in `_error` and the report in `Failed`; replaying that message later only produces a late reply, which the saga ignores.
 - Erasure deletes saga rows in any state; a running saga's next messages and its pending timeout are discarded. Report files (S07b) must be deleted by the eraser through `IReportStorage`.
+
+## Amendment (S13c)
+
+Decision 4 says that no row lock is held while the state machine runs. That is not so: the saga is loaded inside the consumer outbox transaction, which runs at `RepeatableRead`, so the row it read stays share-locked until the commit. Two messages of one report handled at the same moment therefore end in lock waits or a deadlock victim, and only sometimes in a `rowversion` conflict. Both are resolved by the immediate retry with a fresh read, so the behaviour and the choice of optimistic mode stand; only the wording about locks was wrong.

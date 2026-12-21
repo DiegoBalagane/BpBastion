@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BpBastion.MessagingTests</RootNamespace>
+    <!-- CA2100: the tests build SQL from constants only. -->
+    <NoWarn>$(NoWarn);CA2100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BpBastion.Api\BpBastion.Api.csproj" Aliases="api" />
+    <!-- Aliased: both hosts have a top-level Program. -->
+    <ProjectReference Include="..\..\src\BpBastion.Worker\BpBastion.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

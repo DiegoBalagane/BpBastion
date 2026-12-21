@@ -1,0 +1,10 @@
+{
+  "urn": "urn:message:BpBastion.Contracts.Reports:RequestDoctorReport",
+  "message": {
+    "reportId": "02f1a4a0-0001-0002-0304-05060708090a",
+    "userId": "02da09b7-0001-0002-0304-05060708090a",
+    "from": "2026-02-01",
+    "to": "2026-06-02",
+    "requestedAtUtc": "2026-01-06T16:36:00\u002B00:00"
+  }
+}
