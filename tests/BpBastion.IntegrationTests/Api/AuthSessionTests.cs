@@ -1,0 +1,102 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using BpBastion.IntegrationTests.Support;
+
+namespace BpBastion.IntegrationTests.Api;
+
+/// <summary>Refresh-token rotation and revocation (ADR 0016).</summary>
+[Collection(BpSuite.Name)]
+public sealed class AuthSessionTests(BpFixture fixture)
+{
+    [Fact]
+    public async Task Refresh_RotatesTheToken_AndReuseOfTheOldOneRevokesTheWholeFamily()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+
+        using var rotated = await RefreshAsync(user.RefreshCookie);
+        rotated.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var next = Http.RefreshCookieOf(rotated);
+        using var reused = await RefreshAsync(user.RefreshCookie);
+        using var successor = await RefreshAsync(next);
+
+        next.ShouldNotBe(user.RefreshCookie);
+        await reused.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
+        await successor.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
+    }
+
+    [Fact]
+    public async Task Refresh_WithoutTheCsrfHeader_IsRejected_AndDoesNotConsumeTheToken()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+
+        using var forged = await RefreshAsync(user.RefreshCookie, csrfHeader: false);
+        using var genuine = await RefreshAsync(user.RefreshCookie);
+
+        await forged.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "request.csrf_header_missing");
+        genuine.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Logout_RevokesTheSession()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+        using var client = fixture.Api.CreateApiClient();
+        using var request = Post("/api/auth/logout", user.RefreshCookie, csrfHeader: true);
+
+        using var logout = await client.SendAsync(request);
+        using var after = await RefreshAsync(user.RefreshCookie);
+
+        logout.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await after.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
+    }
+
+    [Fact]
+    public async Task Login_SetsAHardenedRefreshCookie()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+        using var client = fixture.Api.CreateApiClient();
+
+        using var login = await client.PostAsJsonAsync("/api/auth/login", new { email = user.Email, password = user.Password });
+
+        var attributes = login.Headers.GetValues("Set-Cookie").Single().ToLowerInvariant().Split("; ");
+        attributes.ShouldContain("httponly");
+        attributes.ShouldContain("secure");
+        attributes.ShouldContain("samesite=strict");
+        attributes.ShouldContain("path=/api/auth");
+    }
+
+    [Fact]
+    public async Task AccessToken_WithATamperedSignature_IsRejected()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+        using var client = fixture.Api.CreateApiClient();
+        var signatureStart = user.AccessToken.LastIndexOf('.') + 1;
+        var flipped = user.AccessToken[signatureStart] == 'A' ? 'B' : 'A';
+        var forged = user.AccessToken[..signatureStart] + flipped + user.AccessToken[(signatureStart + 1)..];
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", forged);
+
+        using var response = await client.GetAsync(new Uri("/api/settings", UriKind.Relative));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    private static HttpRequestMessage Post(string url, string cookie, bool csrfHeader)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Cookie", cookie);
+        if (csrfHeader)
+        {
+            request.Headers.Add("X-BP-CSRF", "1");
+        }
+
+        return request;
+    }
+
+    private async Task<HttpResponseMessage> RefreshAsync(string cookie, bool csrfHeader = true)
+    {
+        using var client = fixture.Api.CreateApiClient();
+        using var request = Post("/api/auth/refresh", cookie, csrfHeader);
+        return await client.SendAsync(request);
+    }
+}
