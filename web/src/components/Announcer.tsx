@@ -47,7 +47,7 @@ export function AnnouncerProvider({ children }: { children: ReactNode }) {
   return (
     <AnnouncerContext value={value}>
       {children}
-      <div className={styles.region} aria-label={pl.common.notifications}>
+      <div className={styles.region} role="region" aria-label={pl.common.notifications}>
         <ToastList role="status" toasts={polite} onDismiss={dismiss} />
         <ToastList role="alert" toasts={assertive} onDismiss={dismiss} />
       </div>
