@@ -1,0 +1,12 @@
+{
+  "urn": "urn:message:BpBastion.Contracts.Alerts:CriticalAlertRaised",
+  "message": {
+    "alertId": "02793e46-0001-0002-0304-05060708090a",
+    "userId": "02da09b7-0001-0002-0304-05060708090a",
+    "detectorId": "DetectorId-value",
+    "severity": "Severity-value",
+    "windowFrom": "2026-03-13",
+    "windowTo": "2026-08-21",
+    "occurredAtUtc": "2026-01-05T08:59:00\u002B00:00"
+  }
+}

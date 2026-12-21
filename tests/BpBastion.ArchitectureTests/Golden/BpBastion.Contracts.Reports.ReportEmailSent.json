@@ -1,0 +1,7 @@
+{
+  "urn": "urn:message:BpBastion.Contracts.Reports:ReportEmailSent",
+  "message": {
+    "reportId": "02f1a4a0-0001-0002-0304-05060708090a",
+    "userId": "02da09b7-0001-0002-0304-05060708090a"
+  }
+}

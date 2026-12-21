@@ -1,0 +1,10 @@
+{
+  "urn": "urn:message:BpBastion.Contracts.Reminders:SlotReminderDue",
+  "message": {
+    "reminderId": "006a301e-0001-0002-0304-05060708090a",
+    "userId": "02da09b7-0001-0002-0304-05060708090a",
+    "localDate": "2026-04-27",
+    "slot": "Slot-value",
+    "dueAtUtc": "2026-01-04T06:06:00\u002B00:00"
+  }
+}
