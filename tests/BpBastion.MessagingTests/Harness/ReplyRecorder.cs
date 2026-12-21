@@ -7,12 +7,14 @@ using MassTransit;
 namespace BpBastion.MessagingTests.Harness;
 
 /// <summary>
-/// What a consumer published. Such messages leave through the consumer outbox, straight to the transport, so the
+/// What a consumer or the saga published. Such messages leave through the consumer outbox, straight to the transport, so the
 /// harness observers do not see them: only a real subscriber proves that they were delivered.
 /// </summary>
 internal sealed class Replies
 {
     private readonly ConcurrentQueue<object> _received = new();
+
+    public int Count => _received.Count;
 
     public IReadOnlyList<T> Of<T>() => [.. _received.OfType<T>()];
 

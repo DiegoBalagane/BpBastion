@@ -30,12 +30,12 @@ public sealed class Containers : IAsyncLifetime
 
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
-    private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4-management")
+    private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4.4.2-management")
         .WithUsername(RabbitUser)
         .WithPassword(RabbitPassword)
         .Build();
 
-    private readonly IContainer _mailpit = new ContainerBuilder("axllent/mailpit:latest")
+    private readonly IContainer _mailpit = new ContainerBuilder("axllent/mailpit:v1.35.1")
         .WithPortBinding(1025, assignRandomHostPort: true)
         .WithPortBinding(8025, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(8025).ForPath("/api/v1/messages")))

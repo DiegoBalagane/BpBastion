@@ -7,8 +7,6 @@ using BpBastion.Worker;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
-using Quartz;
-using Quartz.Impl.Matchers;
 
 namespace BpBastion.MessagingTests.Infrastructure;
 
@@ -26,15 +24,6 @@ public sealed class ReminderJobTests(Containers containers)
     private WorkerHost NewWorker() =>
         new(_settings, _logs, services: s => s.AddSingleton<TimeProvider>(new FakeClock(Now)));
 
-    private static async Task RunReminderJobAsync(WorkerHost worker)
-    {
-        var scheduler = await worker.Services.GetRequiredService<ISchedulerFactory>().GetScheduler();
-        var listener = new Executed();
-        scheduler.ListenerManager.AddJobListener(listener, KeyMatcher<JobKey>.KeyEquals(MissingSlotReminderJob.Key));
-        await scheduler.TriggerJob(MissingSlotReminderJob.Key);
-        await listener.Done.WaitAsync(Poll.DefaultDeadline);
-    }
-
     [Fact]
     public async Task ReminderJob_RunAgainAfterTwoRestarts_QueuesAndSendsOneReminder()
     {
@@ -45,7 +34,7 @@ public sealed class ReminderJobTests(Containers containers)
         for (var start = 0; start < 3; start++)
         {
             await using var worker = await NewWorker().StartAsync();
-            await RunReminderJobAsync(worker);
+            await worker.RunJobAsync(MissingSlotReminderJob.Key);
             await Poll.UntilAsync(async () => (await containers.Mail.ToAsync(user.Email)).Count >= 1, "the reminder e-mail");
             await Poll.UntilAsync(
                 async () => await containers.ScalarAsync<int>("SELECT COUNT(*) FROM bp.OutboxMessage") == 0
@@ -81,32 +70,5 @@ public sealed class ReminderJobTests(Containers containers)
         var messages = await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM bp.OutboxMessage WHERE Body LIKE @pattern", new { pattern = $"%{userId.Value}%" });
         messages.ShouldBe(0);
-    }
-
-    private sealed class Executed : IJobListener
-    {
-        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task Done => _done.Task;
-
-        public string Name => "test-executed";
-
-        public Task JobToBeExecuted(IJobExecutionContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task JobExecutionVetoed(IJobExecutionContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task JobWasExecuted(IJobExecutionContext context, JobExecutionException? jobException, CancellationToken cancellationToken = default)
-        {
-            if (jobException is null)
-            {
-                _done.TrySetResult();
-            }
-            else
-            {
-                _done.TrySetException(jobException);
-            }
-
-            return Task.CompletedTask;
-        }
     }
 }

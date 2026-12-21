@@ -92,8 +92,7 @@ public sealed class ConsumerTests(Containers containers)
         var alert = _alerts.Add(_user, AnomalySeverity.Warning);
 
         await host.Harness.Bus.Publish(Routine(alert.Value, _user), c => c.MessageId = alert.Value);
-        await HarnessHost.UntilConsumedAsync(containers, alert.Value);
-        await host.PublishDuplicateAsync(containers, Routine(alert.Value, _user), alert.Value);
+        await host.PublishDuplicateAsync(Routine(alert.Value, _user), alert.Value);
 
         _sender.Attempts.ShouldBe(1);
     }
@@ -106,8 +105,7 @@ public sealed class ConsumerTests(Containers containers)
         var message = new SlotReminderDue(id, _user.Value, new DateOnly(2026, 6, 10), "Morning", DateTimeOffset.UnixEpoch);
 
         await host.Harness.Bus.Publish(message, c => c.MessageId = id);
-        await HarnessHost.UntilConsumedAsync(containers, id);
-        await host.PublishDuplicateAsync(containers, message, id);
+        await host.PublishDuplicateAsync(message, id);
 
         _sender.Attempts.ShouldBe(1);
         (await host.Harness.GetConsumerHarness<SendReminderConsumer>().Consumed.Any<SlotReminderDue>()).ShouldBeTrue();
@@ -196,8 +194,7 @@ public sealed class ConsumerTests(Containers containers)
         var messageId = Guid.NewGuid();
 
         await host.Harness.Bus.Publish(new SendReportEmail(report, _user.Value, key), c => c.MessageId = messageId);
-        await HarnessHost.UntilConsumedAsync(containers, messageId);
-        await host.PublishDuplicateAsync(containers, new SendReportEmail(report, _user.Value, key), messageId);
+        await host.PublishDuplicateAsync(new SendReportEmail(report, _user.Value, key), messageId);
 
         _sender.Attempts.ShouldBe(1);
     }
@@ -250,7 +247,7 @@ public sealed class ConsumerTests(Containers containers)
         await host.Harness.Bus.Publish(first, c => c.MessageId = first.RequestId);
         (await _replies.WaitAsync<AlertRaised>()).UserId.ShouldBe(_user.Value);
         await host.Harness.Bus.Publish(second, c => c.MessageId = second.RequestId);
-        await HarnessHost.UntilConsumedAsync(containers, second.RequestId);
+        await host.UntilReceivedAsync(second.RequestId);
 
         (await containers.ScalarAsync<int>("SELECT COUNT(*) FROM bp.Alert WHERE UserId = @Value", new { _user.Value })).ShouldBe(1);
         _replies.Of<AlertRaised>().Count.ShouldBe(1);

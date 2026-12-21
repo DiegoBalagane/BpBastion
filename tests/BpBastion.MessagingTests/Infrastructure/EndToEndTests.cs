@@ -1,6 +1,9 @@
 using BpBastion.Application.Messaging;
+using BpBastion.Domain.Analysis;
 using BpBastion.MessagingTests.Support;
+using BpBastion.Worker;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace BpBastion.MessagingTests.Infrastructure;
 
@@ -28,6 +31,44 @@ public sealed class EndToEndTests(Containers containers)
 
         (await containers.Mail.ToAsync(user.Email)).ShouldHaveSingleItem().Subject.ShouldContain("ALARM");
     }
+
+    [Fact]
+    public async Task NightlyMlBatch_QueuesEligibleUsers_AndTheConsumerStoresTheirAlerts()
+    {
+        var scorer = Substitute.For<IStreamScorer>();
+        scorer.DetectSpikes(default!, default, default).ReturnsForAnyArgs(
+            call => call.Arg<IReadOnlyList<double>>().Select(v => new StreamScore(v > 170, v, 0.0001)).ToList());
+        scorer.DetectChangePoints(default!, default, default).ReturnsForAnyArgs(
+            call => call.Arg<IReadOnlyList<double>>().Select(v => new StreamScore(false, v, 1)).ToList());
+        var userId = Guid.NewGuid();
+        await InsertDailyReadingsAsync(userId, days: 40, lastSystolic: 175);
+        await using var worker = await new WorkerHost(_settings, _logs, services: s => s.AddSingleton(scorer)).StartAsync();
+
+        await worker.RunJobAsync(MlAnalysisBatchJob.Key);
+
+        await Poll.UntilAsync(
+            async () => await containers.ScalarAsync<int>(
+                "SELECT COUNT(*) FROM bp.Alert WHERE UserId = @userId AND DetectorId = 'mlnet-spike'", new { userId }) == 1,
+            "the alert of the batch run");
+    }
+
+    /// <summary>One flat morning session a day up to today, the last one at <paramref name="lastSystolic"/>.</summary>
+    private Task<int> InsertDailyReadingsAsync(Guid userId, int days, int lastSystolic) => containers.ExecuteAsync(
+        """
+        DECLARE @i int = 0;
+        WHILE @i < @days
+        BEGIN
+            DECLARE @day uniqueidentifier = NEWID(), @session uniqueidentifier = NEWID();
+            DECLARE @date date = DATEADD(day, -@i, CAST(SYSUTCDATETIME() AS date));
+            INSERT INTO bp.MeasurementDay (Id, UserId, LocalDate) VALUES (@day, @userId, @date);
+            INSERT INTO bp.Session (Id, DayId, Slot) VALUES (@session, @day, 1);
+            INSERT INTO bp.Reading (Id, SessionId, UserId, Systolic, Diastolic, MeasuredAtUtc, Ordinal, IsBackfilled)
+            VALUES (NEWID(), @session, @userId, CASE WHEN @i = 0 THEN @lastSystolic ELSE 120 END, 80,
+                    CAST(@date AS datetime2(3)), 1, 0);
+            SET @i += 1;
+        END
+        """,
+        new { userId, days, lastSystolic });
 
     [Fact]
     public async Task ConsumerDown_MessageWaitsOnTheBroker_AndIsDeliveredWhenItReturns()

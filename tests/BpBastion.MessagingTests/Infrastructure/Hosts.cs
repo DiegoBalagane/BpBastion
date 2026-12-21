@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
+using Quartz.Impl.Matchers;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -176,6 +178,16 @@ internal sealed class WorkerHost(HostSettings settings, LogCapture logs, SendSwi
         });
     }
 
+    /// <summary>Fires a Quartz job of the running Worker now and waits for that execution to succeed.</summary>
+    public async Task RunJobAsync(JobKey job)
+    {
+        var scheduler = await Services.GetRequiredService<ISchedulerFactory>().GetScheduler();
+        var listener = new Executed();
+        scheduler.ListenerManager.AddJobListener(listener, KeyMatcher<JobKey>.KeyEquals(job));
+        await scheduler.TriggerJob(job);
+        await listener.Done.WaitAsync(Poll.DefaultDeadline);
+    }
+
     /// <summary>Starts the host and waits until the bus is connected and its queues are declared.</summary>
     public async Task<WorkerHost> StartAsync()
     {
@@ -188,5 +200,32 @@ internal sealed class WorkerHost(HostSettings settings, LogCapture logs, SendSwi
             },
             "Worker ready");
         return this;
+    }
+
+    private sealed class Executed : IJobListener
+    {
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Done => _done.Task;
+
+        public string Name => "test-executed";
+
+        public Task JobToBeExecuted(IJobExecutionContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task JobExecutionVetoed(IJobExecutionContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task JobWasExecuted(IJobExecutionContext context, JobExecutionException? jobException, CancellationToken cancellationToken = default)
+        {
+            if (jobException is null)
+            {
+                _done.TrySetResult();
+            }
+            else
+            {
+                _done.TrySetException(jobException);
+            }
+
+            return Task.CompletedTask;
+        }
     }
 }

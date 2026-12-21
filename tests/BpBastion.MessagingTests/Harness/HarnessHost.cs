@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using BpBastion.Application.Abstractions;
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Messaging;
@@ -27,8 +28,11 @@ internal sealed class HarnessHost : IAsyncDisposable
 
     private readonly ServiceProvider _provider;
 
-    private HarnessHost(ServiceProvider provider, ITestHarness harness)
+    private readonly ReceiveCounter _receives;
+
+    private HarnessHost(ServiceProvider provider, ITestHarness harness, ReceiveCounter receives)
     {
+        _receives = receives;
         _provider = provider;
         Harness = harness;
     }
@@ -89,34 +93,59 @@ internal sealed class HarnessHost : IAsyncDisposable
         var provider = collection.BuildServiceProvider(validateScopes: true);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
-        return new HarnessHost(provider, harness);
+        var receives = new ReceiveCounter();
+        harness.Bus.ConnectReceiveObserver(receives);
+        return new HarnessHost(provider, harness, receives);
     }
 
-    /// <summary>Waits until the consumer inbox has committed the message and handed its outbox to the broker.</summary>
-    public static Task UntilConsumedAsync(Containers containers, Guid messageId) => Poll.UntilAsync(
-        async () => await containers.ScalarAsync<int>(
-            "SELECT COUNT(*) FROM bp.InboxState WHERE MessageId = @messageId AND Delivered IS NOT NULL",
-            new { messageId }) == 1,
-        $"message {messageId} consumed");
-
     /// <summary>
-    /// Publishes a second copy of an already consumed message and waits until the inbox has looked at it.
-    /// ReceiveCount grows with every inbox pass, so only its increase says something.
+    /// Waits until the transport has handed the message to an endpoint <paramref name="times"/> times and each delivery
+    /// ran to its end. Independent of the inbox, so a duplicate is observed with or without it.
     /// </summary>
-    public async Task PublishDuplicateAsync<T>(Containers containers, T message, Guid messageId)
+    public Task UntilReceivedAsync(Guid messageId, int times = 1) =>
+        Poll.UntilAsync(() => _receives.Count(messageId) >= times, $"{times} finished delivery(ies) of {messageId}");
+
+    public async Task PublishDuplicateAsync<T>(T message, Guid messageId)
         where T : class
     {
-        const string Passes = "SELECT ReceiveCount FROM bp.InboxState WHERE MessageId = @messageId";
-        var before = await containers.ScalarAsync<int>(Passes, new { messageId });
+        await UntilReceivedAsync(messageId);
         await Harness.Bus.Publish(message, c => c.MessageId = messageId);
-        await Poll.UntilAsync(
-            async () => await containers.ScalarAsync<int>(Passes, new { messageId }) > before,
-            $"duplicate of {messageId} seen by the inbox");
+        await UntilReceivedAsync(messageId, 2);
     }
 
     public async ValueTask DisposeAsync()
     {
         await Harness.Stop();
         await _provider.DisposeAsync();
+    }
+}
+
+/// <summary>Finished deliveries (consumed or faulted) per message id.</summary>
+internal sealed class ReceiveCounter : IReceiveObserver
+{
+    private readonly ConcurrentDictionary<Guid, int> _counts = new();
+
+    public int Count(Guid messageId) => _counts.GetValueOrDefault(messageId);
+
+    public Task PreReceive(ReceiveContext context) => Task.CompletedTask;
+
+    public Task PostReceive(ReceiveContext context) => Record(context);
+
+    public Task ReceiveFault(ReceiveContext context, Exception exception) => Record(context);
+
+    public Task PostConsume<T>(ConsumeContext<T> context, TimeSpan duration, string consumerType)
+        where T : class => Task.CompletedTask;
+
+    public Task ConsumeFault<T>(ConsumeContext<T> context, TimeSpan duration, string consumerType, Exception exception)
+        where T : class => Task.CompletedTask;
+
+    private Task Record(ReceiveContext context)
+    {
+        if (context.GetMessageId() is { } id)
+        {
+            _counts.AddOrUpdate(id, 1, (_, n) => n + 1);
+        }
+
+        return Task.CompletedTask;
     }
 }

@@ -26,7 +26,7 @@ public sealed class SagaTests(Containers containers)
     private static readonly DateOnly From = new(2026, 5, 1);
     private static readonly DateOnly To = new(2026, 5, 31);
 
-    private readonly Commands _commands = new();
+    private readonly Replies _commands = new();
     private readonly Guid _report = Guid.NewGuid();
     private readonly UserId _user = new(Guid.NewGuid());
 
@@ -210,7 +210,7 @@ public sealed class SagaTests(Containers containers)
 
         // A new message id, so the inbox lets it through to the state machine.
         var duplicate = await SendAsync(host, Request);
-        await HarnessHost.UntilConsumedAsync(containers, duplicate);
+        await host.UntilReceivedAsync(duplicate);
         await host.Harness.InactivityTask;
 
         (await RowAsync())!.CurrentState.ShouldBe(ReportStates.Collecting);
@@ -241,7 +241,7 @@ public sealed class SagaTests(Containers containers)
         ];
         foreach (var id in late)
         {
-            await HarnessHost.UntilConsumedAsync(containers, id);
+            await host.UntilReceivedAsync(id);
         }
 
         await host.Harness.InactivityTask;
@@ -258,7 +258,7 @@ public sealed class SagaTests(Containers containers)
         await using var host = await StartAsync();
 
         var id = await SendAsync(host, new ReportDataCollected(_report, _user.Value, "data-key"));
-        await HarnessHost.UntilConsumedAsync(containers, id);
+        await host.UntilReceivedAsync(id);
 
         (await RowAsync()).ShouldBeNull();
         _commands.Count.ShouldBe(0);
@@ -360,25 +360,7 @@ public sealed class SagaTests(Containers containers)
     }
 }
 
-/// <summary>What the saga published (through its outbox, so only a subscriber sees it).</summary>
-internal sealed class Commands
-{
-    private readonly System.Collections.Concurrent.ConcurrentQueue<object> _received = new();
-
-    public int Count => _received.Count;
-
-    public IReadOnlyList<T> Of<T>() => [.. _received.OfType<T>()];
-
-    public void Add(object message) => _received.Enqueue(message);
-
-    public async Task<T> WaitAsync<T>()
-    {
-        await Poll.UntilAsync(() => Of<T>().Count > 0, $"a {typeof(T).Name} message");
-        return Of<T>()[0];
-    }
-}
-
-internal sealed class CommandRecorder(Commands commands)
+internal sealed class CommandRecorder(Replies commands)
     : IConsumer<CollectReportData>, IConsumer<RenderReportPdf>, IConsumer<SendReportEmail>, IConsumer<ReportGenerationFailed>
 {
     public Task Consume(ConsumeContext<CollectReportData> context) => Record(context.Message);
