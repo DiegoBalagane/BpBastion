@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\BpBastion.Api\BpBastion.Api.csproj" />
+    <ProjectReference Include="..\..\src\BpBastion.Api\BpBastion.Api.csproj" Aliases="api" />
     <!-- Aliased: both hosts have a top-level Program. -->
     <ProjectReference Include="..\..\src\BpBastion.Worker\BpBastion.Worker.csproj" />
   </ItemGroup>

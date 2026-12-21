@@ -91,6 +91,14 @@ public sealed class Containers : IAsyncLifetime
         return (await connection.ExecuteScalarAsync<T>(sql, parameters))!;
     }
 
+    public async Task PurgeAsync(string queue)
+    {
+        if (await QueueDepthAsync(queue) is not null)
+        {
+            (await _rabbit.ExecAsync(["rabbitmqctl", "purge_queue", queue])).ExitCode.ShouldBe(0);
+        }
+    }
+
     /// <summary>Messages (ready and unacknowledged) on a queue of the default vhost; null when the queue does not exist.</summary>
     public async Task<uint?> QueueDepthAsync(string queue)
     {
