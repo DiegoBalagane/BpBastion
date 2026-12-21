@@ -128,7 +128,7 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 
 `dotnet test` runs the .NET suites (Docker is needed for SQL Server, RabbitMQ and Mailpit containers): domain rules, application handlers, detectors on deterministic seed scenarios, architecture rules and message-contract snapshots, T-SQL and HTTP integration tests (ADR 0032), and messaging tests for consumers, the report saga, the reminder job, the report PDF and log safety (ADR 0033). The frontend suites run with `npm test` and `npm run e2e` in `web/` (ADR 0031).
 
-Line coverage: Domain 98 %, Application 85 %, Worker 97 %, Contracts 100 %, messaging infrastructure 83 %, web 83 %.
+Line coverage: Domain 98 %, Application 85 %, Worker 99 %, Contracts 100 %, messaging infrastructure 83 %, web 83 %.
 
 ## CI
 
