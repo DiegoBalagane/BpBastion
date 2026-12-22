@@ -128,4 +128,4 @@ Limits: SQL Server 2 GB (engine 1.5 GB), Worker 768 MB, Api 512 MB, RabbitMQ 512
 
 ### Not covered yet
 
-Backups and a restore test, uptime monitoring, a privacy notice and processor agreements (ADR 0039, items 10 and 12). **Do not put real people's data on a server before these exist.**
+Backups and a restore test, uptime monitoring, processor agreements and the placeholders of the privacy policy (ADR 0039, items 10 and 12; [privacy.md](privacy.md), [incident-response.md](incident-response.md)). **Do not put real people's data on a server before these exist.**

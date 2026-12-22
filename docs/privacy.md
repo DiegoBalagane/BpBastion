@@ -2,6 +2,19 @@
 
 `GET /api/me/export` streams a JSON document of everything stored about the caller; `DELETE /api/me` (password required, transactional) removes it. Implemented by `UserDataExporter`, `UserDataEraser` and `AccountService.DeleteAccountAsync`.
 
+## Consent and legal basis (ADR 0042)
+
+Health data is processed on the user's explicit consent (GDPR art. 9(2)(a)): a separate box at registration, a screen for
+accounts that have none, withdrawal in the settings. Version and times are stored. Without a consent in force no health
+data is shown, written or analysed and no alert or reminder is sent; the data stays until the account is deleted.
+The Polish privacy policy shown in the app (`/polityka-prywatnosci`, `web/src/i18n/privacy.ts`) must be kept in step with
+this file. Breaches: [incident-response.md](incident-response.md).
+
+**Open before real users** (placeholders in the policy, not legal advice): controller identity and contact, data
+protection officer, a lawyer's review of the legal bases, processor agreements and EU locations (ADR 0039), transfers
+outside the EEA, minimum age, log retention, whether data kept after a withdrawal needs a time limit, whether an impact
+assessment (art. 35) is required.
+
 ## Rule
 Any session that adds per-user data (tables, files, saga rows, outbox rows tied to a user) MUST extend the export and the delete in the same session and add the table to the registry below.
 
@@ -23,6 +36,7 @@ the report volume (e-mails already sent, backups) are not reached.
 |---|---|---|
 | `auth.User` (e-mail, display name, hash) | `profile` (no hash) | `AccountService.DeleteAccountAsync` |
 | `auth.UserRole`, `UserClaim`, `UserLogin`, `UserToken` (holds the TOTP secret) | not exported (secret); `accountSecurity.twoStepVerification` says whether it is on | cascade from `auth.User` |
+| `auth.HealthDataConsent` (wording version, time given, time ended; ADR 0042) | `consents` | `DeleteAccountAsync`, cascade |
 | `auth.RefreshToken` | not exported (hashes) | `DeleteAccountAsync`, cascade |
 | `auth.AccountToken` (e-mail links and recovery codes: purpose, hash, pending new address, timestamps; ADR 0040) | `accountSecurity.accountTokens` (no hashes) | `DeleteAccountAsync`, cascade; expired rows of an account are removed when it asks for the next e-mail |
 | `auth.AdminAudit` (operator actions on the account: action, operating-system user, time) | `accountSecurity.adminActions` (action and time) | `DeleteAccountAsync`, cascade |
