@@ -1,0 +1,6 @@
+# TLS terminator of the production stack (ADR 0041). Certificates come from Let's Encrypt for a public PUBLIC_HOST;
+# for "localhost" Caddy uses its own local authority. Client-supplied X-Forwarded-* headers are not passed on.
+{$PUBLIC_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}

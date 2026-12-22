@@ -1,9 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useMatches } from 'react-router';
+import { authConfigQuery } from '../api/queries';
 import { useAuth } from '../auth/AuthContext';
 import { pl } from '../i18n/pl';
 import { AnnouncerProvider } from './Announcer';
 import { Button } from './Button';
+import { Notice } from './Notice';
 import { ThemeToggle } from './ThemeToggle';
 import styles from './Layout.module.css';
 
@@ -22,6 +25,7 @@ interface RouteHandle {
 export function Layout() {
   const { status, signOut } = useAuth();
   const { pathname } = useLocation();
+  const { data: config } = useQuery(authConfigQuery());
   const matches = useMatches();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -90,6 +94,7 @@ export function Layout() {
           ) : null}
         </header>
         <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
+          {config?.demoNotice ? <Notice tone="info">{pl.demoNotice}</Notice> : null}
           <Outlet />
         </main>
         <footer className={styles.footer} aria-label={pl.a11y.footer}>

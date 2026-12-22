@@ -27,7 +27,7 @@ x-hardening: &hardening
 
 services:
   mssql:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"

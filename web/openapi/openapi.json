@@ -1567,11 +1567,15 @@
       },
       "AuthConfigResponse": {
         "required": [
-          "registrationEnabled"
+          "registrationEnabled",
+          "demoNotice"
         ],
         "type": "object",
         "properties": {
           "registrationEnabled": {
+            "type": "boolean"
+          },
+          "demoNotice": {
             "type": "boolean"
           }
         },

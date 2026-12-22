@@ -5,6 +5,8 @@ export const pl = {
   appName: 'BP Bastion',
   disclaimer:
     'Informacje mają charakter orientacyjny. Aplikacja nie jest wyrobem medycznym i nie służy do diagnozy. Decyzje zdrowotne konsultuj z lekarzem.',
+  demoNotice:
+    'To jest wersja demonstracyjna z danymi przykładowymi. Nie wpisuj prawdziwych pomiarów, adresów ani haseł.',
   a11y: {
     skipToContent: 'Przejdź do treści',
     mainNav: 'Główna nawigacja',

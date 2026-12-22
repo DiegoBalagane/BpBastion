@@ -555,6 +555,7 @@ export interface components {
         AnomalyType: "criticalReading" | "elevatedStreak" | "jumpVsBaseline" | "missingSlot" | "spike" | "changePoint";
         AuthConfigResponse: {
             registrationEnabled: boolean;
+            demoNotice: boolean;
         };
         ClassDistributionView: {
             /** Format: int32 */
