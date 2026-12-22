@@ -60,7 +60,22 @@ public class RunAnalysisAndListenerTests
     }
 
     [Fact]
-    public async Task Run_NothingFound_StillReconcilesSoStaleAlertsCanBeSuperseded()
+    public async Task Run_DetectorRanAndFoundNothing_IsReportedAsEvaluated_SoItsStaleAlertsAreSuperseded_BR14()
+    {
+        var normal = CriticalSession(Day, Slot.Morning) with { Readings = [BloodPressure.Create(120, 78).Value] };
+        var (handler, _) = Build(normal);
+
+        var summary = await handler.HandleAsync(TestUsers.Owner, Day, Day, CancellationToken.None);
+
+        summary.Findings.ShouldBe(0);
+        summary.SkippedDetectors.ShouldBe(0);
+        var reconciliation = _alerts.Reconciliations.ShouldHaveSingleItem();
+        reconciliation.Evaluated.ShouldBe([CriticalThresholdDetector.DetectorIdValue]);
+        reconciliation.Found.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Run_WithoutEnoughData_DoesNotReportTheSkippedDetectorAsEvaluated_BR9()
     {
         var (handler, _) = Build();
 
