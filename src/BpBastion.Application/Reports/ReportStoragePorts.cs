@@ -25,6 +25,9 @@ public interface IReportStorage
     /// <summary>Opens the file for reading, or null when the key is malformed, unknown or not the user's.</summary>
     Task<Stream?> OpenReadAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken);
 
+    /// <summary>Key of a file stored earlier for this report, or null when there is none.</summary>
+    Task<string?> FindKeyAsync(UserId userId, Guid reportId, ReportArtifact kind, CancellationToken cancellationToken);
+
     /// <summary>Deletes one file; a missing file is not an error.</summary>
     Task DeleteAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken);
 

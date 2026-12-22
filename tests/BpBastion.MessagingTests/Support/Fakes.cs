@@ -103,6 +103,9 @@ internal sealed class InMemoryReportStorage : IReportStorage
     public Task<Stream?> OpenReadAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken) =>
         Task.FromResult<Stream?>(_files.TryGetValue((userId.Value, key, kind), out var bytes) ? new MemoryStream(bytes) : null);
 
+    public Task<string?> FindKeyAsync(UserId userId, Guid reportId, ReportArtifact kind, CancellationToken cancellationToken) =>
+        Task.FromResult(_files.ContainsKey((userId.Value, reportId.ToString("N"), kind)) ? reportId.ToString("N") : null);
+
     public Task DeleteAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken)
     {
         _files.TryRemove((userId.Value, key, kind), out _);
