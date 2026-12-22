@@ -38,6 +38,7 @@ internal sealed class ApiFactory(
             ["Reports:Storage:RootPath"] = StorageRoot,
             ["Hosting:RedirectToHttps"] = "false",
             ["Database:MigrateOnStartup"] = "false",
+            ["Registration:Enabled"] = "true",
             ["RateLimiting:Writes:PermitLimit"] = "100000",
             ["RateLimiting:Auth:PermitLimit"] = "100000",
             ["RateLimiting:AnalysisRun:PermitLimit"] = "100000",

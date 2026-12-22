@@ -43,3 +43,16 @@ export async function pdfText(bytes: Uint8Array): Promise<{ pages: number; text:
   const pages = doc.numPages;
   return { pages, text: normalize(parts.join(' ')) };
 }
+
+/** Waits for an account e-mail and returns the path and fragment of its link. */
+export async function accountLink(email: string): Promise<string | null> {
+  const [newest] = await messagesTo(email);
+  if (!newest) return null;
+  const res = await fetch(`${mailpitUrl()}/api/v1/message/${newest.ID}`);
+  if (!res.ok) throw new Error(`Mailpit message failed: ${res.status}`);
+  const { Text } = (await res.json()) as { Text: string };
+  const link = /https?:\/\/\S+#token=\S+/.exec(Text)?.[0];
+  if (!link) return null;
+  const url = new URL(link);
+  return `${url.pathname}${url.hash}`;
+}

@@ -51,9 +51,7 @@ public sealed class FailureTests(BpFixture fixture)
             ["Messaging:RabbitMq:Port"] = "1",
         });
         var user = await TestUser.CreateAsync(api);
-        await fixture.ExecuteAsync(
-            "INSERT INTO auth.UserRole (UserId, RoleId) VALUES (@Id, @Role)", new { user.Id, Role = BpDbContext.AdminRoleId });
-        using var admin = await SignInAgainAsync(api, user);
+        using var admin = await Accounts.SignInAsAdminAsync(fixture, api, user);
 
         using var response = await admin.PostAsync(new Uri($"/api/admin/queues/{queue}/replay?max={max}", UriKind.Relative), null);
 
@@ -81,16 +79,6 @@ public sealed class FailureTests(BpFixture fixture)
         using var client = failing.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", user.AccessToken);
         return await client.GetAsync(new Uri("/api/history?from=2025-06-01&to=2025-06-30", UriKind.Relative));
-    }
-
-    /// <summary>Roles are read when a token is issued, so a new role needs a new sign-in.</summary>
-    private static async Task<HttpClient> SignInAgainAsync(ApiFactory api, TestUser user)
-    {
-        var client = api.CreateApiClient();
-        using var login = await client.PostAsJsonAsync("/api/auth/login", new { email = user.Email, password = user.Password });
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", (await login.ReadJsonAsync()).GetProperty("accessToken").GetString());
-        return client;
     }
 
     private sealed class FailingHistory(Exception exception) : IHistoryQuery

@@ -50,10 +50,15 @@ public sealed partial class AuthorizationTests(BpFixture fixture)
         // The complete anonymous surface: adding to it must be a deliberate change of this list.
         anonymous.Order(StringComparer.Ordinal).ShouldBe(
         [
+            "/api/auth/config",
+            "/api/auth/confirm-email",
+            "/api/auth/forgot-password",
             "/api/auth/login",
             "/api/auth/logout",
             "/api/auth/refresh",
             "/api/auth/register",
+            "/api/auth/resend-confirmation",
+            "/api/auth/reset-password",
             "/api/dev/{**path}",
             "/health/live",
             "/health/ready",

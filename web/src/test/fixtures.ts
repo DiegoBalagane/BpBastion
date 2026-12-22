@@ -28,6 +28,7 @@ export const settings = (over: Partial<Settings> = {}): Settings => ({
   reminderOptOut: false,
   displayName: 'Anna',
   email: 'anna@example.test',
+  pendingEmail: null,
   ...over,
 });
 
@@ -173,5 +174,13 @@ export const report = (over: Partial<ReportView> = {}): ReportView => ({
   failureCode: null,
   failedStep: null,
   downloadUrl: null,
+  ...over,
+});
+
+export const mfaStatus = (over: Record<string, unknown> = {}) => ({
+  enabled: false,
+  required: false,
+  sessionVerified: false,
+  recoveryCodesLeft: 0,
   ...over,
 });

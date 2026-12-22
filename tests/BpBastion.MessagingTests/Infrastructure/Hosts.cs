@@ -15,6 +15,7 @@ using BpBastion.Worker.Consumers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using Quartz.Impl.Matchers;
@@ -97,6 +98,8 @@ internal sealed class HostSettings(Containers containers)
             ["Reports:Storage:RootPath"] = StorageRoot,
             ["Hosting:RedirectToHttps"] = "false",
             ["Database:MigrateOnStartup"] = "false",
+            ["Registration:Enabled"] = "true",
+            ["App:PublicBaseUrl"] = "http://localhost",
             ["RateLimiting:Writes:PermitLimit"] = "100000",
             ["RateLimiting:Auth:PermitLimit"] = "100000",
             // Tests poll report and alert status far more often than a person does.
@@ -138,6 +141,13 @@ internal sealed class ApiHost(HostSettings settings, LogCapture logs) : WebAppli
         var email = $"mt-{Guid.NewGuid():N}@example.test";
         using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName, password = Password });
         registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        await using (var scope = Services.CreateAsyncScope())
+        {
+            // Stands in for the confirmation link.
+            var db = scope.ServiceProvider.GetRequiredService<BpBastion.Infrastructure.Persistence.BpDbContext>();
+            await db.Users.Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmed, true));
+        }
+
         using var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password });
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
         var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
