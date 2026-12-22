@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { pl } from '../src/i18n/pl';
-import { messagesTo, normalize, pdfText, throwawayUser } from './support';
+import { accountLink, messagesTo, normalize, pdfText, throwawayUser } from './support';
 
 /**
- * Acceptance scenario (stage 10): register -> record a critical reading -> alert visible -> e-mail arrives ->
+ * The stack must run with open registration (REGISTRATION_ENABLED=true).
+ *
+ * Acceptance scenario (stage 10): register -> confirm the address -> sign in -> record a critical reading -> alert visible -> e-mail arrives ->
  * request a report -> Completed -> the downloaded file is a valid PDF carrying the disclaimer.
  * No fixed sleeps: every wait is on an observable condition (web-first assertions and expect.poll).
  */
@@ -26,12 +28,30 @@ test.afterEach(async ({ page }) => {
 });
 
 test('register, critical reading, alert, e-mail, report, PDF', async ({ page }) => {
-  // 1. Register (the app logs the new user in right away).
+  // 1. Register, confirm the address through the e-mailed link, sign in.
   await page.goto('/rejestracja');
   await page.getByLabel(pl.auth.displayName).fill(user.displayName);
   await page.getByLabel(pl.auth.email).fill(user.email);
   await page.getByLabel(pl.auth.password, { exact: true }).fill(user.password);
   await page.getByRole('button', { name: pl.auth.submitRegister }).click();
+  await expect(page.getByText(pl.auth.registered)).toBeVisible();
+
+  let link: string | null = null;
+  await expect
+    .poll(async () => (link = await accountLink(user.email)), {
+      message: 'confirmation e-mail in Mailpit',
+      timeout: 60_000,
+    })
+    .not.toBeNull();
+  await page.goto(link!);
+  await page.getByLabel(pl.auth.password, { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: pl.account.confirmSubmit }).click();
+  await expect(page.getByText(pl.account.confirmDone)).toBeVisible();
+
+  await page.getByRole('link', { name: pl.account.toLogin }).click();
+  await page.getByLabel(pl.auth.email).fill(user.email);
+  await page.getByLabel(pl.auth.password, { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: pl.auth.submitLogin }).click();
   await expect(page.getByRole('heading', { level: 1, name: pl.pages.today.title })).toBeVisible();
 
   // 2. Record a critical reading in the morning slot.

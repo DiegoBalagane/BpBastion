@@ -72,6 +72,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
 
         await WriteProfileAsync(userId, writer, cancellationToken);
         await WriteSettingsAsync(userId, writer, cancellationToken);
+        await WriteAccountSecurityAsync(userId, writer, cancellationToken);
 
         var connection = await connections.OpenAsync(cancellationToken);
         await WriteReadingsAsync(connection, userId, writer, cancellationToken);
@@ -127,6 +128,59 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteNumber("criticalSystolicFrom", t.CriticalSystolicFrom);
         writer.WriteNumber("criticalDiastolicFrom", t.CriticalDiastolicFrom);
         writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
+
+    /// <summary>Account security (ADR 0040): states and timestamps, never a secret or a hash.</summary>
+    private async Task WriteAccountSecurityAsync(UserId userId, Utf8JsonWriter writer, CancellationToken cancellationToken)
+    {
+        var account = await db.Users.AsNoTracking()
+            .Where(u => u.Id == userId.Value)
+            .Select(u => new { u.EmailConfirmed, u.TwoFactorEnabled })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        writer.WriteStartObject("accountSecurity");
+        writer.WriteBoolean("emailConfirmed", account?.EmailConfirmed ?? false);
+        writer.WriteBoolean("twoStepVerification", account?.TwoFactorEnabled ?? false);
+
+        writer.WriteStartArray("accountTokens");
+        var tokens = db.AccountTokens.AsNoTracking()
+            .Where(t => t.UserId == userId.Value)
+            .OrderBy(t => t.CreatedAtUtc)
+            .Select(t => new { t.Purpose, t.NewEmail, t.CreatedAtUtc, t.ExpiresAtUtc, t.UsedAtUtc })
+            .AsAsyncEnumerable();
+        await foreach (var t in tokens.WithCancellation(cancellationToken))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("purpose", t.Purpose.ToString());
+            writer.WriteString("newEmail", t.NewEmail);
+            writer.WriteString("createdAtUtc", t.CreatedAtUtc.UtcDateTime);
+            if (t.Purpose != Identity.AccountTokenPurpose.RecoveryCode)
+            {
+                writer.WriteString("expiresAtUtc", t.ExpiresAtUtc.UtcDateTime);
+            }
+
+            WriteNullableInstant(writer, "usedAtUtc", t.UsedAtUtc?.UtcDateTime);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+
+        writer.WriteStartArray("adminActions");
+        var actions = db.AdminAudit.AsNoTracking()
+            .Where(a => a.UserId == userId.Value)
+            .OrderBy(a => a.AtUtc)
+            .Select(a => new { a.Action, a.AtUtc })
+            .AsAsyncEnumerable();
+        await foreach (var a in actions.WithCancellation(cancellationToken))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("action", a.Action);
+            writer.WriteString("atUtc", a.AtUtc.UtcDateTime);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
         writer.WriteEndObject();
     }
 

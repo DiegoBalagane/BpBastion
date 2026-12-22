@@ -1,12 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api } from '../api/client';
-import { describeError, toApiError } from '../api/problem';
+import { ApiError, describeError, toApiError } from '../api/problem';
+import { authConfigQuery } from '../api/queries';
+import { safeReturnPath } from '../auth/returnPath';
 import { startSession } from '../auth/session';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { pl } from '../i18n/pl';
+import { formText } from './formText';
 import styles from './Pages.module.css';
 
 type Mode = 'login' | 'register';
@@ -15,11 +19,7 @@ interface FieldErrors {
   email?: string;
   password?: string;
   displayName?: string;
-}
-
-function text(form: FormData, name: string): string {
-  const v = form.get(name);
-  return typeof v === 'string' ? v : '';
+  mfaCode?: string;
 }
 
 /** Shared login/register form: client-side required checks, server problems mapped to friendly Polish text. */
@@ -32,23 +32,33 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [needsCode, setNeedsCode] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  // Only a definite "false" closes registration: a failed lookup leaves the server to decide.
+  const closed = useQuery(authConfigQuery()).data?.registrationEnabled === false;
+
+  function showSummary(message: string) {
+    setFormError(message);
+    queueMicrotask(() => summaryRef.current?.focus());
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const email = text(form, 'email').trim();
-    const password = text(form, 'password');
-    const displayName = text(form, 'displayName').trim();
+    const email = formText(form, 'email').trim();
+    const password = formText(form, 'password');
+    const displayName = formText(form, 'displayName').trim();
+    const mfaCode = formText(form, 'mfaCode').trim();
 
     const next: FieldErrors = {};
     if (!email) next.email = t.required;
     if (!password) next.password = t.required;
     if (isRegister && !displayName) next.displayName = t.required;
+    if (needsCode && !mfaCode) next.mfaCode = t.required;
     setErrors(next);
     setFormError(null);
     if (Object.keys(next).length > 0) {
-      setFormError(t.errorSummary);
-      queueMicrotask(() => summaryRef.current?.focus());
+      showSummary(t.errorSummary);
       return;
     }
 
@@ -57,17 +67,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (isRegister) {
         const reg = await api.POST('/api/auth/register', { body: { email, displayName, password } });
         if (reg.error !== undefined) throw toApiError(reg.error, reg.response);
+        setRegistered(true);
+        return;
       }
-      const login = await api.POST('/api/auth/login', { body: { email, password } });
+      const login = await api.POST('/api/auth/login', {
+        body: { email, password, mfaCode: needsCode ? mfaCode : null },
+      });
       if (login.error !== undefined || !login.data) throw toApiError(login.error, login.response);
       startSession(login.data);
       const from = (location.state as { from?: string } | null)?.from;
-      void navigate(from && from.startsWith('/') && !from.startsWith('//') ? from : '/', {
-        replace: true,
-      });
+      void navigate(safeReturnPath(from), { replace: true });
     } catch (err) {
-      setFormError(describeError(err));
-      queueMicrotask(() => summaryRef.current?.focus());
+      if (err instanceof ApiError && err.code === 'auth.mfa_required') setNeedsCode(true);
+      showSummary(describeError(err));
     } finally {
       setBusy(false);
     }
@@ -83,45 +95,73 @@ export function AuthForm({ mode }: { mode: Mode }) {
             {formError}
           </Notice>
         ) : null}
-        <form onSubmit={(e) => void onSubmit(e)} noValidate>
-          {isRegister ? (
+        {registered ? (
+          <Notice tone="info">{t.registered}</Notice>
+        ) : isRegister && closed ? (
+          <Notice tone="info">{t.registrationClosed}</Notice>
+        ) : (
+          <form onSubmit={(e) => void onSubmit(e)} noValidate>
+            {isRegister ? (
+              <Field
+                label={t.displayName}
+                name="displayName"
+                autoComplete="given-name"
+                maxLength={80}
+                error={errors.displayName}
+              />
+            ) : null}
             <Field
-              label={t.displayName}
-              name="displayName"
-              autoComplete="given-name"
-              maxLength={80}
-              error={errors.displayName}
+              label={t.email}
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              maxLength={254}
+              error={errors.email}
             />
-          ) : null}
-          <Field
-            label={t.email}
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            maxLength={254}
-            error={errors.email}
-          />
-          <Field
-            label={t.password}
-            name="password"
-            type="password"
-            autoComplete={isRegister ? 'new-password' : 'current-password'}
-            maxLength={128}
-            {...(isRegister ? { hint: t.passwordHint } : {})}
-            error={errors.password}
-          />
-          <Button type="submit" block disabled={busy}>
-            {busy ? t.submitting : isRegister ? t.submitRegister : t.submitLogin}
-          </Button>
-        </form>
+            <Field
+              label={t.password}
+              name="password"
+              type="password"
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              maxLength={128}
+              {...(isRegister ? { hint: t.passwordHint } : {})}
+              error={errors.password}
+            />
+            {needsCode ? (
+              <Field
+                label={t.mfaCode}
+                hint={t.mfaCodeHint}
+                name="mfaCode"
+                autoComplete="one-time-code"
+                maxLength={32}
+                error={errors.mfaCode}
+              />
+            ) : null}
+            <Button type="submit" block disabled={busy}>
+              {busy ? t.submitting : isRegister ? t.submitRegister : t.submitLogin}
+            </Button>
+          </form>
+        )}
       </div>
-      <p className={styles.switch}>
-        {isRegister ? t.haveAccount : t.noAccount}{' '}
-        <Link to={isRegister ? '/logowanie' : '/rejestracja'}>
-          {isRegister ? t.submitLogin : t.submitRegister}
-        </Link>
-      </p>
+      {!isRegister ? (
+        <p className={styles.switch}>
+          <Link to="/zapomniane-haslo">{t.forgotPassword}</Link>
+        </p>
+      ) : null}
+      {!isRegister || registered ? (
+        <p className={styles.switch}>
+          <Link to="/wyslij-potwierdzenie">{t.resendConfirmation}</Link>
+        </p>
+      ) : null}
+      {isRegister || !closed ? (
+        <p className={styles.switch}>
+          {isRegister ? t.haveAccount : t.noAccount}{' '}
+          <Link to={isRegister ? '/logowanie' : '/rejestracja'}>
+            {isRegister ? t.submitLogin : t.submitRegister}
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

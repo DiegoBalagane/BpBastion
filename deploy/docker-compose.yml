@@ -105,6 +105,8 @@ services:
       Jwt__Issuer: bpbastion
       Jwt__Audience: bpbastion-api
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in deploy/.env (at least 32 bytes)}
+      # Open self-registration is off unless switched on (ADR 0040).
+      Registration__Enabled: ${REGISTRATION_ENABLED:-false}
     ports:
       - "127.0.0.1:${API_PORT:-5103}:8080"
     volumes:
@@ -125,6 +127,8 @@ services:
       <<: *app-env
       Notifications__Smtp__Host: mailpit
       Notifications__Smtp__Port: "1025"
+      # Base of the links in confirmation and password-reset e-mails.
+      App__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost}
     volumes:
       - report-data:/var/lib/bpbastion/reports
     networks: [data]

@@ -10,7 +10,7 @@ namespace BpBastion.Api.Security;
 internal static class AuthPolicies
 {
     public const string Admin = "Admin";
-    public const string AdminRole = "Admin";
+    public const string AdminRole = BpBastion.Application.Identity.AccountRoles.Admin;
 }
 
 internal static class AuthSetup
@@ -95,6 +95,8 @@ internal static class AuthSetup
             .SetFallbackPolicy(authenticated)
             .AddPolicy(AuthPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(AuthPolicies.AdminRole));
+                .RequireRole(AuthPolicies.AdminRole)
+                // The role is only issued to MFA sessions already; asked again so that neither check stands alone.
+                .RequireClaim(JwtTokenIssuer.MethodClaim, JwtTokenIssuer.MfaMethod));
     }
 }

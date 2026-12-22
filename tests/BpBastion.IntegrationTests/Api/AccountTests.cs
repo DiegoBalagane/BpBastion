@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using BpBastion.Infrastructure.Identity;
 using BpBastion.IntegrationTests.Support;
 
 namespace BpBastion.IntegrationTests.Api;
@@ -89,7 +90,7 @@ public sealed class AccountTests(BpFixture fixture)
     }
 
     [Fact]
-    public async Task EmailChange_NeedsTheCurrentPassword_AndAFreeAddress()
+    public async Task EmailChange_NeedsTheCurrentPassword_AndDoesNotSayWhetherTheAddressIsTaken()
     {
         var user = await TestUser.CreateAsync(fixture.Api);
         var other = await TestUser.CreateAsync(fixture.Api);
@@ -100,18 +101,26 @@ public sealed class AccountTests(BpFixture fixture)
 
         await withoutPassword.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "account.password_required");
         await withWrongPassword.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_credentials");
-        await taken.ShouldBeProblemAsync(HttpStatusCode.Conflict, "account.email_unavailable");
+        taken.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await taken.ReadJsonAsync()).GetProperty("pendingEmail").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
         using var login = await LoginAsync(user.Email, user.Password);
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task EmailChange_MovesTheLogin_AndInvalidatesIssuedAccessTokens()
+    public async Task EmailChange_MovesTheLoginOnlyOnceConfirmed_AndThenEndsSessions()
     {
         var user = await TestUser.CreateAsync(fixture.Api);
         var address = NewAddress();
 
         using var changed = await PutEmailAsync(user, address, user.Password);
+        using var beforeConfirmation = await LoginAsync(user.Email, user.Password);
+        beforeConfirmation.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var token = await Accounts.LinkTokenAsync(fixture.Api.Services, address, AccountTokenPurpose.EmailChange);
+        using var client = fixture.Api.CreateApiClient();
+        using var confirmed = await client.PostAsJsonAsync("/api/auth/confirm-email", new { token, password = user.Password });
+        confirmed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         using var oldToken = await user.Client.GetAsync(new Uri("/api/settings", UriKind.Relative));
         using var oldAddress = await LoginAsync(user.Email, user.Password);
         using var newAddress = await LoginAsync(address, user.Password);

@@ -3,6 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using BpBastion.Infrastructure.Identity;
+using BpBastion.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BpBastion.IntegrationTests.Support;
 
@@ -18,6 +22,7 @@ internal sealed record TestUser(Guid Id, string Email, string Password, HttpClie
 
         using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName = "Integration", password = TestPassword });
         registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        await Accounts.ConfirmAsync(api.Services, email);
         using var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPassword });
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -77,5 +82,60 @@ internal static class Http
         using var response = await client.PostAsJsonAsync("/api/readings", reading);
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.ReadJsonAsync()).GetProperty("readingId").GetGuid();
+    }
+}
+
+/// <summary>Shortcuts for the parts of the account flows that need the Worker or an authenticator app.</summary>
+internal static class Accounts
+{
+    /// <summary>Marks the address confirmed, as if the e-mailed link had been used.</summary>
+    public static async Task ConfirmAsync(IServiceProvider services, string email)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BpDbContext>();
+        await db.Users.Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmed, true));
+    }
+
+    /// <summary>What the Worker does when it sends the newest pending e-mail: returns the token of its link.</summary>
+    public static async Task<string> LinkTokenAsync(IServiceProvider services, string email, AccountTokenPurpose purpose)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BpDbContext>();
+        var request = await (
+            from token in db.AccountTokens
+            join user in db.Users on token.UserId equals user.Id
+            where token.Purpose == purpose && token.UsedAtUtc == null
+                && (token.NewEmail == email || (token.NewEmail == null && user.Email == email))
+            orderby token.CreatedAtUtc descending
+            select token).FirstAsync();
+        var raw = SecretCodes.NewToken();
+        request.TokenHash = SecretCodes.Hash(raw);
+        await db.SaveChangesAsync();
+        return raw;
+    }
+
+    /// <summary>
+    /// Admin role plus a session that counts as having passed the second factor; returns a client with a token that
+    /// carries both.
+    /// </summary>
+    public static async Task<HttpClient> SignInAsAdminAsync(BpFixture fixture, ApiFactory api, TestUser user)
+    {
+        await fixture.ExecuteAsync(
+            """
+            INSERT INTO auth.UserRole (UserId, RoleId) VALUES (@Id, @Role);
+            UPDATE auth.[User] SET TwoFactorEnabled = 1 WHERE Id = @Id;
+            UPDATE auth.RefreshToken SET MfaVerified = 1 WHERE UserId = @Id;
+            """,
+            new { user.Id, Role = BpDbContext.AdminRoleId });
+
+        var client = api.CreateApiClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+        request.Headers.Add("X-BP-CSRF", "1");
+        request.Headers.Add("Cookie", user.RefreshCookie);
+        using var response = await client.SendAsync(request);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var token = (await response.ReadJsonAsync()).GetProperty("accessToken").GetString()!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 }

@@ -10,6 +10,33 @@ public static class AccountErrors
         "auth.invalid_credentials",
         "The e-mail or password is incorrect, or the account is temporarily locked.");
 
+    public static readonly Error MfaRequired = Error.Unauthorized(
+        "auth.mfa_required", "Enter the code of the authenticator app or a recovery code.");
+
+    public static readonly Error InvalidMfaCode = Error.Unauthorized(
+        "auth.invalid_mfa_code", "The code is incorrect.");
+
+    public static readonly Error InvalidAccountToken = Error.Validation(
+        "account.invalid_token", "The link is invalid, used or expired. Ask for a new one.");
+
+    public static readonly Error InvalidPassword = Error.Validation(
+        "account.invalid_password", "The password is incorrect, or the account is temporarily locked.");
+
+    public static readonly Error WrongMfaCode = Error.Validation(
+        "account.invalid_mfa_code", "The code is incorrect, or the account is temporarily locked.");
+
+    public static readonly Error MfaAlreadyEnabled = Error.Conflict(
+        "account.mfa_already_enabled", "Two-step verification is already on.");
+
+    public static readonly Error MfaNotEnabled = Error.Conflict(
+        "account.mfa_not_enabled", "Two-step verification is off.");
+
+    public static readonly Error MfaSetupMissing = Error.Conflict(
+        "account.mfa_setup_missing", "Start the setup of two-step verification first.");
+
+    public static readonly Error MfaRequiredForAdmin = Error.Conflict(
+        "account.mfa_required_for_admin", "Two-step verification cannot be turned off for an administrator.");
+
     public static readonly Error InvalidRefreshToken = Error.Unauthorized(
         "auth.invalid_refresh_token",
         "The session is no longer valid. Sign in again.");
@@ -31,6 +58,11 @@ public static class AccountErrors
 
     public static readonly Error PasswordRequiredForEmailChange = Error.Validation(
         "account.password_required", "Changing the e-mail address requires the current password.");
+}
+
+public static class AccountRoles
+{
+    public const string Admin = "Admin";
 }
 
 /// <summary>Syntactic rules shared by registration and profile updates.</summary>

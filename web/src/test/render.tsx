@@ -26,11 +26,16 @@ export function signedIn() {
       }),
     ),
     http.get('/api/settings', () => HttpResponse.json(fx.settings())),
+    http.get('/api/me/mfa', () => HttpResponse.json(fx.mfaStatus())),
+    http.get('/api/auth/config', () => HttpResponse.json({ registrationEnabled: true })),
   );
 }
 
 export function signedOut() {
-  server.use(http.post('/api/auth/refresh', () => new HttpResponse(null, { status: 401 })));
+  server.use(
+    http.post('/api/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+    http.get('/api/auth/config', () => HttpResponse.json({ registrationEnabled: true })),
+  );
 }
 
 /** Renders the real route table (layout, guards, lazy pages) at a URL. */

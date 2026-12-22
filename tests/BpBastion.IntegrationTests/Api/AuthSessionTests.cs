@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using BpBastion.Infrastructure.Identity;
 using BpBastion.IntegrationTests.Support;
 
 namespace BpBastion.IntegrationTests.Api;
@@ -43,12 +44,13 @@ public sealed class AuthSessionTests(BpFixture fixture)
     }
 
     [Fact]
-    public async Task ChangingTheEmail_EndsTheOtherSessions_ButNotTheOneThatChangedIt()
+    public async Task ConfirmingANewEmail_EndsEverySession()
     {
         var user = await TestUser.CreateAsync(fixture.Api);
         using var anonymous = fixture.Api.CreateApiClient();
         using var login = await anonymous.PostAsJsonAsync("/api/auth/login", new { email = user.Email, password = user.Password });
         var otherSession = Http.RefreshCookieOf(login);
+        var address = $"moved-{Guid.NewGuid():N}@example.test";
 
         using var changed = await user.Client.PutAsJsonAsync("/api/settings", new
         {
@@ -67,15 +69,18 @@ public sealed class AuthSessionTests(BpFixture fixture)
             },
             reminderOptOut = false,
             displayName = "Integration",
-            email = $"moved-{Guid.NewGuid():N}@example.test",
+            email = address,
             currentPassword = user.Password,
         });
+        var token = await Accounts.LinkTokenAsync(fixture.Api.Services, address, AccountTokenPurpose.EmailChange);
+        using var confirmed = await anonymous.PostAsJsonAsync("/api/auth/confirm-email", new { token, password = user.Password });
+        confirmed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         using var other = await RefreshAsync(otherSession);
         using var own = await RefreshAsync(user.RefreshCookie);
 
         changed.StatusCode.ShouldBe(HttpStatusCode.OK);
         await other.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
-        own.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await own.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
     }
 
     [Fact]

@@ -13,9 +13,19 @@ internal sealed class JwtTokenIssuer(JwtOptions options, TimeProvider clock) : I
     public const string SessionClaim = "sid";
     public const string RoleClaim = "role";
 
+    /// <summary>RFC 8176 "authentication methods": <c>mfa</c> when the session passed a second factor.</summary>
+    public const string MethodClaim = "amr";
+
+    public const string MfaMethod = "mfa";
+
     private readonly SymmetricSecurityKey _key = new(options.KeyBytes);
 
-    public (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp, Guid sessionId)
+    public (string Token, DateTimeOffset ExpiresAt) Issue(
+        UserId userId,
+        IReadOnlyCollection<string> roles,
+        string securityStamp,
+        Guid sessionId,
+        bool mfaVerified)
     {
         var now = clock.GetUtcNow();
         var expires = now.AddMinutes(options.AccessTokenMinutes);
@@ -27,6 +37,10 @@ internal sealed class JwtTokenIssuer(JwtOptions options, TimeProvider clock) : I
             new(SessionClaim, sessionId.ToString()),
         };
         claims.AddRange(roles.Select(r => new Claim(RoleClaim, r)));
+        if (mfaVerified)
+        {
+            claims.Add(new Claim(MethodClaim, MfaMethod));
+        }
 
         var descriptor = new SecurityTokenDescriptor
         {

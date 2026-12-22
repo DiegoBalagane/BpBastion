@@ -23,6 +23,11 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    /// <summary>E-mail links and MFA recovery codes (ADR 0040), stored as hashes.</summary>
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
+
+    public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
+
     /// <summary>Doctor report saga rows (ADR 0022); written by the saga, inserted and read by the Api.</summary>
     public DbSet<BpBastion.Infrastructure.Reports.ReportSagaState> ReportSagas => Set<BpBastion.Infrastructure.Reports.ReportSagaState>();
 

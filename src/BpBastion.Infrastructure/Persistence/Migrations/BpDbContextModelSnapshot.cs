@@ -247,6 +247,75 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.AccountToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("NewEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<byte>("Purpose")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte[]>("TokenHash")
+                        .HasColumnType("binary(32)");
+
+                    b.Property<DateTime?>("UsedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AccountToken_TokenHash")
+                        .HasFilter("[TokenHash] IS NOT NULL");
+
+                    b.HasIndex("UserId", "Purpose")
+                        .HasDatabaseName("IX_AccountToken_UserId_Purpose");
+
+                    b.ToTable("AccountToken", "auth");
+                });
+
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.AdminAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_AdminAudit_UserId");
+
+                    b.ToTable("AdminAudit", "auth");
+                });
+
             modelBuilder.Entity("BpBastion.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -337,6 +406,9 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("MfaVerified")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("RevokedAtUtc")
                         .HasColumnType("datetime2(3)");
@@ -847,6 +919,24 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Thresholds")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.AccountToken", b =>
+                {
+                    b.HasOne("BpBastion.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.AdminAuditEntry", b =>
+                {
+                    b.HasOne("BpBastion.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

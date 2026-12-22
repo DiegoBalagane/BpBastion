@@ -20,7 +20,7 @@ public class SettingsHandlersTests
     {
         _accounts.GetProfileAsync(default, default).ReturnsForAnyArgs(
             Result.Success(new AccountProfile("Ala", "ala@example.test", DateTimeOffset.UnixEpoch)));
-        _accounts.UpdateProfileAsync(default, default!, default!, default, default, default).ReturnsForAnyArgs(Result.Success());
+        _accounts.UpdateProfileAsync(default, default!, default!, default, default).ReturnsForAnyArgs(Result.Success());
     }
 
     private GetSettingsHandler Reader() => new(_settings, _accounts);
@@ -149,7 +149,7 @@ public class SettingsHandlersTests
 
         result.Error.ShouldBe(ThresholdErrors.OutsideSafeBounds);
         _unitOfWork.Saves.ShouldBe(0);
-        await _accounts.DidNotReceiveWithAnyArgs().UpdateProfileAsync(default, default!, default!, default, default, default);
+        await _accounts.DidNotReceiveWithAnyArgs().UpdateProfileAsync(default, default!, default!, default, default);
     }
 
     [Theory]
@@ -212,13 +212,13 @@ public class SettingsHandlersTests
         await Updater().HandleAsync(Command(name: "  Ala  ", email: "  ala@example.test "), CancellationToken.None);
 
         await _accounts.Received(1).UpdateProfileAsync(
-            TestUsers.Owner, "Ala", "ala@example.test", null, null, Arg.Any<CancellationToken>());
+            TestUsers.Owner, "Ala", "ala@example.test", null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Update_WhenTheAccountUpdateFails_SettingsAreNotWritten_AndTheErrorIsReturned()
     {
-        _accounts.UpdateProfileAsync(default, default!, default!, default, default, default).ReturnsForAnyArgs(AccountErrors.PasswordRequiredForEmailChange);
+        _accounts.UpdateProfileAsync(default, default!, default!, default, default).ReturnsForAnyArgs(AccountErrors.PasswordRequiredForEmailChange);
 
         var result = await Updater().HandleAsync(Command(email: "new@example.test"), CancellationToken.None);
 
@@ -233,7 +233,7 @@ public class SettingsHandlersTests
         await Updater().HandleAsync(Command(email: "new@example.test", password: "correct horse"), CancellationToken.None);
 
         await _accounts.Received(1).UpdateProfileAsync(
-            TestUsers.Owner, "Ala", "new@example.test", "correct horse", null, Arg.Any<CancellationToken>());
+            TestUsers.Owner, "Ala", "new@example.test", "correct horse", Arg.Any<CancellationToken>());
     }
 
     private sealed class InMemorySettings : IUserSettingsRepository

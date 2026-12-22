@@ -111,7 +111,8 @@ Good to know:
 - A replayed message that faults again gets its immediate retries but no new scheduled redelivery (the redelivery count travels inside the envelope) and returns to `_error`.
 - Messages of erased users are not filtered by the replayer; the consumer finds no alert and skips them (`SkippedMissing`). Purging a queue is done in RabbitMQ Management.
 - Audit: each call logs one warning from category `BpBastion.Audit.DeadLetterReplay` with the admin's user id, the queue, counts and the moved message ids (event ids 5001 replayed, 5002 rejected). No content.
-- Granting the role is a manual step (ADR 0016): insert the user into `auth.UserRole` for the `Admin` role, then log in again so the token carries the role.
+- Granting the role (ADR 0040): `docker compose -f deploy/docker-compose.yml exec api dotnet BpBastion.Api.dll admin grant --email <address>`, then sign in, turn on two-step verification in the settings and use a session that passed it.
+- Queue `account-email` (`AccountEmailRequested`, ADR 0040) sends confirmation and password-reset mails; it is replayable like the others.
 
 ## Slot reminders (ADR 0024)
 

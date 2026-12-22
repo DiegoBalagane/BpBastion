@@ -25,7 +25,8 @@ public sealed class GetSettingsHandler(IUserSettingsRepository settings, IAccoun
                 ToDto(ThresholdProfile.Default),
                 ReminderOptOut: false,
                 profile.Value.DisplayName,
-                profile.Value.Email)
+                profile.Value.Email,
+                profile.Value.PendingEmail)
             : new SettingsView(
                 saved.TimeZoneId,
                 saved.MorningSlotTime,
@@ -34,7 +35,8 @@ public sealed class GetSettingsHandler(IUserSettingsRepository settings, IAccoun
                 ToDto(saved.Thresholds),
                 saved.ReminderOptOut,
                 profile.Value.DisplayName,
-                profile.Value.Email);
+                profile.Value.Email,
+                profile.Value.PendingEmail);
     }
 
     internal static ThresholdsDto ToDto(ThresholdProfile t) => new(
@@ -110,7 +112,7 @@ public sealed class UpdateSettingsHandler(
             {
                 // The only step that can fail on business grounds runs first, so a failure leaves nothing to undo.
                 var profile = await accounts.UpdateProfileAsync(
-                    command.UserId, displayName, email, command.CurrentPassword, command.SessionId, ct);
+                    command.UserId, displayName, email, command.CurrentPassword, ct);
                 if (profile.IsFailure)
                 {
                     return profile;

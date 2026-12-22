@@ -2,8 +2,10 @@ using System.Security.Cryptography;
 using System.Text;
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Identity;
+using BpBastion.Contracts.Accounts;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -12,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace BpBastion.Infrastructure.Identity;
 
 /// <summary>
-/// ASP.NET Core Identity plus rotating refresh tokens (ADR 0016). Never logs e-mails, passwords or tokens;
+/// ASP.NET Core Identity plus rotating refresh tokens (ADR 0016), e-mail links and the login second factor (ADR 0040). Never logs e-mails, passwords or tokens;
 /// log lines carry user and family ids only.
 /// </summary>
 internal sealed partial class AccountService(
@@ -21,11 +23,13 @@ internal sealed partial class AccountService(
     IAccessTokenIssuer tokenIssuer,
     IOptions<AuthOptions> options,
     ITransactionRunner transactions,
+    IPublishEndpoint publisher,
     TimeProvider clock,
     ILogger<AccountService> logger) : IAccountService
 {
     private const int RefreshTokenBytes = 32;
     private const int MaxRefreshTokenLength = 128;
+    private const int MaxMfaCodeLength = 32;
 
     private readonly AuthOptions _options = options.Value;
 
@@ -72,6 +76,7 @@ internal sealed partial class AccountService(
         var created = await users.CreateAsync(candidate, password);
         if (created.Succeeded)
         {
+            await QueueEmailAsync(candidate.Id, AccountTokenPurpose.EmailConfirmation, null, cancellationToken);
             return Result.Success();
         }
 
@@ -94,7 +99,129 @@ internal sealed partial class AccountService(
         throw new InvalidOperationException("Account creation failed: " + string.Join(',', codes));
     }
 
-    public async Task<Result<AuthSession>> LoginAsync(string email, string password, CancellationToken cancellationToken)
+    public async Task RequestConfirmationAsync(string email, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = AccountRules.NormalizeEmail(email);
+        var user = normalizedEmail is null ? null : await users.FindByEmailAsync(normalizedEmail);
+        if (user is { EmailConfirmed: false })
+        {
+            await QueueEmailAsync(user.Id, AccountTokenPurpose.EmailConfirmation, null, cancellationToken);
+        }
+    }
+
+    public async Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = AccountRules.NormalizeEmail(email);
+        var user = normalizedEmail is null ? null : await users.FindByEmailAsync(normalizedEmail);
+        if (user is not null)
+        {
+            await QueueEmailAsync(user.Id, AccountTokenPurpose.PasswordReset, null, cancellationToken);
+        }
+    }
+
+    public async Task<Result> ConfirmEmailAsync(string token, string password, CancellationToken cancellationToken)
+    {
+        var link = await FindLinkAsync(
+            token, AccountTokenPurpose.EmailConfirmation, AccountTokenPurpose.EmailChange, cancellationToken);
+        if (link is null)
+        {
+            return AccountErrors.InvalidAccountToken;
+        }
+
+        return await transactions.ExecuteAsync(
+            async ct =>
+            {
+                await db.LockSessionsAsync(link.UserId, ct);
+                var user = await users.FindByIdAsync(link.UserId.ToString());
+                if (user is null || password.Length > AccountRules.PasswordMaxLength)
+                {
+                    BurnHashTime();
+                    return AccountErrors.InvalidCredentials;
+                }
+
+                var verified = await VerifyPasswordAsync(user, password);
+                if (verified.IsFailure)
+                {
+                    return verified;
+                }
+
+                if (!await ConsumeAsync(link.Id, ct))
+                {
+                    return AccountErrors.InvalidAccountToken;
+                }
+
+                if (link.Purpose == AccountTokenPurpose.EmailChange)
+                {
+                    var newEmail = link.NewEmail!;
+                    var other = await users.FindByEmailAsync(newEmail);
+                    if (other is not null && other.Id != user.Id)
+                    {
+                        return AccountErrors.EmailUnavailable;
+                    }
+
+                    Require(await users.SetEmailAsync(user, newEmail));
+                    Require(await users.SetUserNameAsync(user, newEmail));
+                    await db.RevokeSessionsAsync(user.Id, null, clock.GetUtcNow(), ct);
+                }
+
+                user.EmailConfirmed = true;
+                Require(await users.UpdateAsync(user));
+                return Result.Success();
+            },
+            cancellationToken);
+    }
+
+    public async Task<Result> ResetPasswordAsync(string token, string password, CancellationToken cancellationToken)
+    {
+        var link = await FindLinkAsync(token, AccountTokenPurpose.PasswordReset, null, cancellationToken);
+        if (link is null)
+        {
+            return AccountErrors.InvalidAccountToken;
+        }
+
+        var candidate = await users.FindByIdAsync(link.UserId.ToString());
+        if (candidate is null)
+        {
+            return AccountErrors.InvalidAccountToken;
+        }
+
+        // Checked before the link is used up, so a weak password can be corrected with the same link.
+        foreach (var validator in users.PasswordValidators)
+        {
+            if (!(await validator.ValidateAsync(users, candidate, password)).Succeeded)
+            {
+                return AccountErrors.WeakPassword;
+            }
+        }
+
+        return await transactions.ExecuteAsync(
+            async ct =>
+            {
+                await db.LockSessionsAsync(link.UserId, ct);
+                var user = await users.FindByIdAsync(link.UserId.ToString());
+                if (user is null || !await ConsumeAsync(link.Id, ct))
+                {
+                    return AccountErrors.InvalidAccountToken;
+                }
+
+                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+                user.EmailConfirmed = true;
+                user.LockoutEnd = null;
+                user.AccessFailedCount = 0;
+                Require(await users.UpdateSecurityStampAsync(user)); // saves the whole row and kills access tokens
+
+                var now = clock.GetUtcNow();
+                await db.RevokeSessionsAsync(user.Id, null, now, ct);
+                // Every other pending link dies too, an e-mail change started by whoever had a session included.
+                await db.AccountTokens
+                    .Where(t => t.UserId == user.Id && t.Purpose != AccountTokenPurpose.RecoveryCode && t.UsedAtUtc == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAtUtc, now), ct);
+                return Result.Success();
+            },
+            cancellationToken);
+    }
+
+    public async Task<Result<AuthSession>> LoginAsync(string email, string password, string? mfaCode, CancellationToken cancellationToken)
     {
         var normalizedEmail = AccountRules.NormalizeEmail(email);
         var user = normalizedEmail is null ? null : await users.FindByEmailAsync(normalizedEmail);
@@ -110,7 +237,30 @@ internal sealed partial class AccountService(
             return verified.Error;
         }
 
-        return await StartSessionAsync(user, cancellationToken);
+        // Same answer as a wrong password: anything else would tell whether this address just got an account.
+        if (!user.EmailConfirmed)
+        {
+            return AccountErrors.InvalidCredentials;
+        }
+
+        if (!user.TwoFactorEnabled)
+        {
+            return await StartSessionAsync(user, mfaVerified: false, cancellationToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(mfaCode))
+        {
+            return AccountErrors.MfaRequired;
+        }
+
+        if (!await VerifySecondFactorAsync(user, mfaCode, cancellationToken))
+        {
+            await users.AccessFailedAsync(user);
+            return AccountErrors.InvalidMfaCode;
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
+        return await StartSessionAsync(user, mfaVerified: true, cancellationToken);
     }
 
     public async Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
@@ -135,7 +285,7 @@ internal sealed partial class AccountService(
         return await transactions.ExecuteAsync(
             async ct =>
             {
-                await LockSessionsAsync(userId, ct);
+                await db.LockSessionsAsync(userId, ct);
                 return await RotateAsync(hash, ct);
             },
             cancellationToken);
@@ -182,7 +332,7 @@ internal sealed partial class AccountService(
             return AccountErrors.InvalidRefreshToken;
         }
 
-        return await IssueAsync(user, row.FamilyId, row.FamilyExpiresAtUtc, now, cancellationToken);
+        return await IssueAsync(user, row.FamilyId, row.FamilyExpiresAtUtc, row.MfaVerified, now, cancellationToken);
     }
 
     public async Task LogoutAsync(string? refreshToken, CancellationToken cancellationToken)
@@ -206,7 +356,7 @@ internal sealed partial class AccountService(
         await transactions.ExecuteAsync(
             async ct =>
             {
-                await LockSessionsAsync(session.UserId, ct);
+                await db.LockSessionsAsync(session.UserId, ct);
                 return await RevokeFamilyAsync(session.FamilyId, clock.GetUtcNow(), ct);
             },
             cancellationToken);
@@ -218,9 +368,19 @@ internal sealed partial class AccountService(
             .Where(u => u.Id == userId.Value)
             .Select(u => new { u.DisplayName, u.Email, u.CreatedAtUtc })
             .FirstOrDefaultAsync(cancellationToken);
-        return profile is null
-            ? AccountErrors.InvalidRefreshToken
-            : new AccountProfile(profile.DisplayName, profile.Email!, profile.CreatedAtUtc);
+        if (profile is null)
+        {
+            return AccountErrors.InvalidRefreshToken;
+        }
+
+        var now = clock.GetUtcNow();
+        var pending = await db.AccountTokens.AsNoTracking()
+            .Where(t => t.UserId == userId.Value && t.Purpose == AccountTokenPurpose.EmailChange
+                && t.UsedAtUtc == null && t.ExpiresAtUtc > now)
+            .OrderByDescending(t => t.CreatedAtUtc)
+            .Select(t => t.NewEmail)
+            .FirstOrDefaultAsync(cancellationToken);
+        return new AccountProfile(profile.DisplayName, profile.Email!, profile.CreatedAtUtc, pending);
     }
 
     public async Task<Result> UpdateProfileAsync(
@@ -228,7 +388,6 @@ internal sealed partial class AccountService(
         string displayName,
         string email,
         string? currentPassword,
-        Guid? currentSessionId,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
@@ -245,7 +404,7 @@ internal sealed partial class AccountService(
             }
 
             // Taken before the account row is written: a refresh locks in the same order, so neither deadlocks.
-            await LockSessionsAsync(user.Id, cancellationToken);
+            await db.LockSessionsAsync(user.Id, cancellationToken);
             var verified = await VerifyPasswordAsync(user, currentPassword);
             if (verified.IsFailure)
             {
@@ -253,21 +412,12 @@ internal sealed partial class AccountService(
             }
 
             var other = await users.FindByEmailAsync(email);
-            if (other is not null && other.Id != user.Id)
+            // Nothing changes yet: the new address gets a link. A taken address gets nothing, and the caller cannot
+            // tell the two apart.
+            if (other is null || other.Id == user.Id)
             {
-                return AccountErrors.EmailUnavailable;
+                await QueueEmailAsync(user.Id, AccountTokenPurpose.EmailChange, email, cancellationToken);
             }
-
-            var emailResult = await users.SetEmailAsync(user, email);
-            var nameResult = emailResult.Succeeded ? await users.SetUserNameAsync(user, email) : emailResult;
-            if (!nameResult.Succeeded)
-            {
-                return nameResult.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName")
-                    ? AccountErrors.EmailUnavailable
-                    : AccountErrors.InvalidEmail;
-            }
-
-            await RevokeOtherSessionsAsync(user.Id, currentSessionId, clock.GetUtcNow(), cancellationToken);
         }
 
         if (!string.Equals(user.DisplayName, displayName, StringComparison.Ordinal))
@@ -309,6 +459,8 @@ internal sealed partial class AccountService(
     public async Task DeleteAccountAsync(UserId userId, CancellationToken cancellationToken)
     {
         await db.RefreshTokens.Where(t => t.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
+        await db.AccountTokens.Where(t => t.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
+        await db.AdminAudit.Where(a => a.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null)
         {
@@ -337,26 +489,144 @@ internal sealed partial class AccountService(
             return AccountErrors.InvalidCredentials;
         }
 
-        await users.ResetAccessFailedCountAsync(user);
+        // With a second factor the counter is cleared only after the code, or a known password would allow
+        // unlimited guesses of the code.
+        if (!user.TwoFactorEnabled)
+        {
+            await users.ResetAccessFailedCountAsync(user);
+        }
+
         return Result.Success();
     }
 
-    private Task<Result<AuthSession>> StartSessionAsync(ApplicationUser user, CancellationToken cancellationToken)
+    private async Task<bool> VerifySecondFactorAsync(ApplicationUser user, string code, CancellationToken cancellationToken)
+    {
+        if (code.Length > MaxMfaCodeLength)
+        {
+            return false;
+        }
+
+        if (await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, MfaService.Normalize(code)))
+        {
+            return true;
+        }
+
+        var hash = SecretCodes.HashRecoveryCode(user.Id, code);
+        var now = clock.GetUtcNow();
+        var used = await db.AccountTokens
+            .Where(t => t.UserId == user.Id && t.Purpose == AccountTokenPurpose.RecoveryCode
+                && t.TokenHash == hash && t.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAtUtc, now), cancellationToken);
+        return used == 1;
+    }
+
+    /// <summary>
+    /// Stores a pending request and, in the same SaveChanges, the command that makes the Worker e-mail it. Above the
+    /// hourly cap nothing happens, and the caller answers as usual.
+    /// </summary>
+    private async Task QueueEmailAsync(Guid userId, AccountTokenPurpose purpose, string? newEmail, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        return IssueAsync(user, Guid.CreateVersion7(now), now.AddDays(_options.SessionMaxDays), now, cancellationToken);
+        var hourAgo = now.AddHours(-1);
+        var recent = await db.AccountTokens.CountAsync(
+            t => t.UserId == userId && t.Purpose == purpose && t.CreatedAtUtc > hourAgo, cancellationToken);
+        if (recent >= _options.AccountEmailsPerHour)
+        {
+            return;
+        }
+
+        // Housekeeping on the way: expired links of this account are of no use to anybody.
+        var stale = now.AddDays(-1);
+        await db.AccountTokens
+            .Where(t => t.UserId == userId && t.ExpiresAtUtc < stale)
+            .ExecuteDeleteAsync(cancellationToken);
+        if (purpose == AccountTokenPurpose.EmailChange)
+        {
+            // Only the latest requested address can be confirmed.
+            await db.AccountTokens
+                .Where(t => t.UserId == userId && t.Purpose == purpose && t.UsedAtUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAtUtc, now), cancellationToken);
+        }
+
+        var request = new AccountToken
+        {
+            Id = Guid.CreateVersion7(now),
+            UserId = userId,
+            Purpose = purpose,
+            NewEmail = newEmail,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = purpose == AccountTokenPurpose.PasswordReset
+                ? now.AddMinutes(_options.PasswordResetMinutes)
+                : now.AddHours(_options.EmailConfirmationHours),
+        };
+        db.AccountTokens.Add(request);
+        await publisher.Publish(
+            new AccountEmailRequested(request.Id, userId),
+            context => context.MessageId = request.Id,
+            cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<AccountToken?> FindLinkAsync(
+        string token,
+        AccountTokenPurpose purpose,
+        AccountTokenPurpose? alternative,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(token) || token.Length > MaxRefreshTokenLength)
+        {
+            return null;
+        }
+
+        var hash = SecretCodes.Hash(token);
+        var now = clock.GetUtcNow();
+        var other = alternative ?? purpose;
+        return await db.AccountTokens.AsNoTracking().FirstOrDefaultAsync(
+            t => t.TokenHash == hash && (t.Purpose == purpose || t.Purpose == other)
+                && t.UsedAtUtc == null && t.ExpiresAtUtc > now,
+            cancellationToken);
+    }
+
+    private async Task<bool> ConsumeAsync(Guid tokenId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        return await db.AccountTokens
+            .Where(t => t.Id == tokenId && t.UsedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAtUtc, now), cancellationToken) == 1;
+    }
+
+    private static void Require(IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException("Account change failed: " + string.Join(',', result.Errors.Select(e => e.Code)));
+        }
+    }
+
+    private Task<Result<AuthSession>> StartSessionAsync(ApplicationUser user, bool mfaVerified, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        return IssueAsync(user, Guid.CreateVersion7(now), now.AddDays(_options.SessionMaxDays), mfaVerified, now, cancellationToken);
     }
 
     private async Task<Result<AuthSession>> IssueAsync(
         ApplicationUser user,
         Guid familyId,
         DateTimeOffset familyExpiresAt,
+        bool mfaVerified,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        var secondFactor = mfaVerified && user.TwoFactorEnabled;
         var roles = await users.GetRolesAsync(user);
         var stamp = await users.GetSecurityStampAsync(user) ?? string.Empty;
-        var (accessToken, accessExpiresAt) = tokenIssuer.Issue(new UserId(user.Id), [.. roles], stamp, familyId);
+        // An administrator who has not passed a second factor signs in as an ordinary user (ADR 0040).
+        var (accessToken, accessExpiresAt) = tokenIssuer.Issue(
+            new UserId(user.Id),
+            [.. roles.Where(r => secondFactor || r != AccountRoles.Admin)],
+            stamp,
+            familyId,
+            secondFactor);
 
         var raw = WebEncoders(RandomNumberGenerator.GetBytes(RefreshTokenBytes));
         var expiresAt = now.AddDays(_options.RefreshTokenDays);
@@ -370,6 +640,7 @@ internal sealed partial class AccountService(
             Id = Guid.CreateVersion7(now),
             UserId = user.Id,
             FamilyId = familyId,
+            MfaVerified = mfaVerified,
             TokenHash = Hash(raw),
             CreatedAtUtc = now,
             ExpiresAtUtc = expiresAt,
@@ -385,34 +656,6 @@ internal sealed partial class AccountService(
             .Where(t => t.FamilyId == familyId && t.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, now), cancellationToken);
 
-    private Task<int> RevokeOtherSessionsAsync(
-        Guid userId,
-        Guid? keptFamilyId,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        // Guid.Empty is no family, so without a current session every one is revoked.
-        var kept = keptFamilyId ?? Guid.Empty;
-        return db.RefreshTokens
-            .Where(t => t.UserId == userId && t.FamilyId != kept && t.RevokedAtUtc == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, now), cancellationToken);
-    }
-
-    /// <summary>
-    /// Serialises everything that rotates or revokes one user's refresh tokens until the current transaction ends.
-    /// Row locks cannot do it: a revocation does not wait for a successor that is not inserted yet.
-    /// </summary>
-    private Task<int> LockSessionsAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var resource = "bp-sessions:" + userId.ToString("N");
-        return db.Database.ExecuteSqlAsync(
-            $"""
-            DECLARE @result int;
-            EXEC @result = sys.sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
-            IF @result < 0 THROW 51000, 'The session lock was not granted.', 1;
-            """,
-            cancellationToken);
-    }
 
     private void BurnHashTime() =>
         _ = users.PasswordHasher.HashPassword(new ApplicationUser(), "timing-equalisation-only");

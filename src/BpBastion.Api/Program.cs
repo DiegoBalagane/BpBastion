@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BpBastion.Api;
 using BpBastion.Api.Dev;
 using BpBastion.Api.Endpoints;
 using BpBastion.Api.Http;
@@ -23,6 +24,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Routing;
+
+// Operator commands (ADR 0040) run instead of the web server.
+if (args is [AdminCli.Verb, ..])
+{
+    Environment.ExitCode = await AdminCli.RunAsync(args);
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
@@ -111,6 +119,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.AddBpAuthentication();
+builder.Services.AddSingleton(RegistrationOptions.Load(builder.Configuration, isDevelopment));
 if (isDevelopment)
 {
     builder.Services.AddOpenApi();
@@ -177,6 +186,7 @@ app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapSettingsEndpoints();
 app.MapMeEndpoints();
+app.MapMfaEndpoints();
 app.MapAdminMessagingEndpoints();
 
 if (isDevelopment)

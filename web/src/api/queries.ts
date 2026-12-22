@@ -294,3 +294,17 @@ export function useDeleteAccount() {
     mutationFn: (password: string) => unwrapEmpty(api.DELETE('/api/me', { body: { password } })),
   });
 }
+
+export const authConfigQuery = () =>
+  queryOptions({
+    queryKey: ['auth-config'] as const,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/auth/config', { signal })),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+export const mfaStatusQuery = () =>
+  queryOptions({
+    queryKey: ['mfa'] as const,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/me/mfa', { signal })),
+  });

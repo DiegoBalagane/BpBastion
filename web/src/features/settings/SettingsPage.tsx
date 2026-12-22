@@ -6,6 +6,7 @@ import { Notice } from '../../components/Notice';
 import { Skeleton } from '../../components/Skeleton';
 import { pl } from '../../i18n/pl';
 import { DataSection } from './DataSection';
+import { MfaSection } from './MfaSection';
 import { SettingsForm } from './SettingsForm';
 import styles from './Settings.module.css';
 
@@ -27,6 +28,7 @@ export default function SettingsPage() {
       ) : (
         <>
           <SettingsForm settings={settings.data} />
+          <MfaSection />
           <DataSection />
         </>
       )}
