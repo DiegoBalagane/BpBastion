@@ -390,6 +390,38 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                     b.ToTable("User", "auth");
                 });
 
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.HealthDataConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("GrantedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("WithdrawnAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_HealthDataConsent_Active")
+                        .HasFilter("[WithdrawnAtUtc] IS NULL");
+
+                    b.HasIndex("UserId", "GrantedAtUtc")
+                        .HasDatabaseName("IX_HealthDataConsent_UserId_GrantedAtUtc");
+
+                    b.ToTable("HealthDataConsent", "auth");
+                });
+
             modelBuilder.Entity("BpBastion.Infrastructure.Identity.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -932,6 +964,15 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("BpBastion.Infrastructure.Identity.AdminAuditEntry", b =>
+                {
+                    b.HasOne("BpBastion.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BpBastion.Infrastructure.Identity.HealthDataConsent", b =>
                 {
                     b.HasOne("BpBastion.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()

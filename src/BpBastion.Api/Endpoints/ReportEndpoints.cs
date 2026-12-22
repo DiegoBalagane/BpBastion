@@ -12,7 +12,7 @@ internal static class ReportEndpoints
 {
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
     {
-        var reports = app.MapGroup("/api/reports").RequireAuthorization().WithTags("Reports");
+        var reports = app.MapGroup("/api/reports").RequireAuthorization().RequireHealthConsent().WithTags("Reports");
 
         reports.MapPost("/", RequestAsync)
             .RequireRateLimiting(MeasurementEndpoints.WriteRateLimitPolicy)

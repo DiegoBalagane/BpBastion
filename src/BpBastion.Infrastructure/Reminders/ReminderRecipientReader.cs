@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using BpBastion.Application.Reminders;
 using BpBastion.Domain.Common;
 using BpBastion.Domain.Measurements;
@@ -17,10 +18,14 @@ internal sealed class ReminderRecipientReader(BpDbContext db) : IReminderRecipie
         var owner = userId.Value;
         var date = localDate;
         var slotValue = (byte)slot;
+        var version = HealthDataConsentPolicy.CurrentVersion;
         var rows = await db.Database
             .SqlQuery<Row>($"""
                 SELECT u.[Email], u.[DisplayName],
-                       CAST(COALESCE(s.[ReminderOptOut], 0) AS bit) AS [OptedOut],
+                       CAST(CASE WHEN COALESCE(s.[ReminderOptOut], 0) = 1 OR NOT EXISTS (
+                                SELECT 1 FROM [auth].[HealthDataConsent] AS c
+                                WHERE c.[UserId] = {owner} AND c.[WithdrawnAtUtc] IS NULL AND c.[Version] = {version})
+                            THEN 1 ELSE 0 END AS bit) AS [OptedOut],
                        CAST(CASE WHEN EXISTS (
                                 SELECT 1 FROM [bp].[MeasurementDay] AS d
                                 INNER JOIN [bp].[Session] AS ss ON ss.[DayId] = d.[Id]

@@ -147,3 +147,18 @@ Content-Type: application/json
 ### S09b: detector comparison matrix (which detector flagged which day; a day = the last day of an alert's window; superseded alerts excluded)
 GET {{host}}/api/analysis/detector-comparison?from=2026-09-21&to=2026-12-19
 Authorization: {{auth}}
+
+### S19: consent to processing health data (ADR 0042). DevAuth is treated as consented.
+GET {{host}}/api/me/consent
+Authorization: DevAuth
+
+###
+POST {{host}}/api/me/consent
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "version": "2026-12-22" }
+
+###
+DELETE {{host}}/api/me/consent
+Authorization: Bearer {{adminToken}}

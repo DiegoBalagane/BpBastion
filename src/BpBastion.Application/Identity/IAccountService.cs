@@ -9,6 +9,9 @@ public sealed record AuthSession(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt);
 
+/// <param name="HealthConsent">The current consent to processing health data is in force (ADR 0042).</param>
+public sealed record AccessSubject(bool HealthConsent);
+
 /// <param name="PendingEmail">A new address waiting for its confirmation link, if any.</param>
 public sealed record AccountProfile(string DisplayName, string Email, DateTimeOffset CreatedAt, string? PendingEmail = null);
 
@@ -23,7 +26,16 @@ public interface IAccountService
     /// Creates an unconfirmed account and e-mails a confirmation link. An already registered e-mail yields the same
     /// success so that registration cannot be used to probe for accounts (ADR 0016, ADR 0040).
     /// </summary>
-    Task<Result> RegisterAsync(string email, string displayName, string password, CancellationToken cancellationToken);
+    /// <param name="healthConsentVersion">
+    /// Version of the consent to processing health data the person ticked (ADR 0042); without the current one no
+    /// account is created.
+    /// </param>
+    Task<Result> RegisterAsync(
+        string email,
+        string displayName,
+        string password,
+        string? healthConsentVersion,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Confirms a new account or a new address. Needs the password too, so that whoever typed somebody else's
@@ -70,7 +82,8 @@ public interface IAccountService
     /// Whether an already signature-checked access token still maps to a live, unlocked account with the same
     /// security stamp. Makes account deletion and lockout effective before the token expires.
     /// </summary>
-    Task<bool> IsAccessTokenSubjectValidAsync(UserId userId, string securityStamp, CancellationToken cancellationToken);
+    /// <returns>Null when it does not.</returns>
+    Task<AccessSubject?> FindAccessTokenSubjectAsync(UserId userId, string securityStamp, CancellationToken cancellationToken);
 
     /// <summary>Removes the account row, its role links and all refresh tokens.</summary>
     Task DeleteAccountAsync(UserId userId, CancellationToken cancellationToken);

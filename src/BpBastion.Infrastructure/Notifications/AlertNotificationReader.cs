@@ -1,4 +1,5 @@
 using BpBastion.Application.Notifications;
+using BpBastion.Application.Privacy;
 using BpBastion.Domain.Analysis;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Persistence;
@@ -16,6 +17,7 @@ internal sealed class AlertNotificationReader(BpDbContext db) : IAlertNotificati
     {
         var id = alertId.Value;
         var owner = userId.Value;
+        var version = HealthDataConsentPolicy.CurrentVersion;
         var rows = await db.Database
             .SqlQuery<Row>($"""
                 SELECT a.[DetectorId], a.[Severity], a.[Status], a.[WindowFrom], a.[WindowTo], a.[Explanation], a.[Evidence],
@@ -23,6 +25,8 @@ internal sealed class AlertNotificationReader(BpDbContext db) : IAlertNotificati
                 FROM [bp].[Alert] AS a
                 INNER JOIN [auth].[User] AS u ON u.[Id] = a.[UserId]
                 WHERE a.[Id] = {id} AND a.[UserId] = {owner}
+                  AND EXISTS (SELECT 1 FROM [auth].[HealthDataConsent] AS c
+                              WHERE c.[UserId] = {owner} AND c.[WithdrawnAtUtc] IS NULL AND c.[Version] = {version})
                 """)
             .AsNoTracking()
             .ToListAsync(cancellationToken);

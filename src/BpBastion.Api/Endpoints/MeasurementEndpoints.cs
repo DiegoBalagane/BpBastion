@@ -26,7 +26,7 @@ internal static class MeasurementEndpoints
 
     public static IEndpointRouteBuilder MapMeasurementEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api").RequireAuthorization();
+        var api = app.MapGroup("/api").RequireAuthorization().RequireHealthConsent();
 
         var readings = api.MapGroup("/readings")
             .WithTags("Readings")

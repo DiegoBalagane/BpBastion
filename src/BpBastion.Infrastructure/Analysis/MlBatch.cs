@@ -1,4 +1,5 @@
 using BpBastion.Application.Analysis;
+using BpBastion.Application.Privacy;
 using BpBastion.Contracts.Analysis;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Persistence;
@@ -48,11 +49,13 @@ internal sealed class MlBatchCandidates(IReadConnectionFactory connections) : IM
     private const string Sql = """
         SET NOCOUNT ON;
 
-        SELECT UserId
-        FROM bp.vw_DailyStats
-        WHERE LocalDate >= @LookbackFrom AND LocalDate <= @RangeTo
-        GROUP BY UserId
-        HAVING COUNT(*) >= @MinimumDays AND MAX(LocalDate) >= @RangeFrom;
+        SELECT s.UserId
+        FROM bp.vw_DailyStats AS s
+        WHERE s.LocalDate >= @LookbackFrom AND s.LocalDate <= @RangeTo
+          AND EXISTS (SELECT 1 FROM auth.HealthDataConsent AS c
+                      WHERE c.UserId = s.UserId AND c.WithdrawnAtUtc IS NULL AND c.Version = @ConsentVersion)
+        GROUP BY s.UserId
+        HAVING COUNT(*) >= @MinimumDays AND MAX(s.LocalDate) >= @RangeFrom;
         """;
 
     public async Task<IReadOnlyList<UserId>> FindAsync(
@@ -69,6 +72,7 @@ internal sealed class MlBatchCandidates(IReadConnectionFactory connections) : IM
                 RangeFrom = range.From.ToDateTime(TimeOnly.MinValue),
                 RangeTo = range.To.ToDateTime(TimeOnly.MinValue),
                 MinimumDays = minimumDays,
+                ConsentVersion = HealthDataConsentPolicy.CurrentVersion,
             },
             commandTimeout: CommandTimeoutSeconds,
             cancellationToken: cancellationToken);

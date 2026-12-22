@@ -14,7 +14,7 @@ internal static class StatsEndpoints
 {
     public static IEndpointRouteBuilder MapStatsEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api").RequireAuthorization();
+        var api = app.MapGroup("/api").RequireAuthorization().RequireHealthConsent();
 
         api.MapGet("/history", GetHistoryAsync)
             .WithTags("History")

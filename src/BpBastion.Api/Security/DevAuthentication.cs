@@ -34,6 +34,8 @@ internal sealed class DevAuthenticationHandler(
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, Options.UserId.ToString())],
             SchemeName);
+        // The fixed test user has no account that could give consent; the scheme exists in Development only.
+        identity.AddClaim(HealthConsentGate.Claim());
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

@@ -8,6 +8,8 @@ namespace BpBastion.Api.Endpoints;
 
 internal sealed record DeleteAccountRequest(string Password);
 
+internal sealed record GrantConsentRequest(string Version);
+
 /// <summary>US-8 (RODO): export and erasure of the caller's own data. Both act only on the authenticated user.</summary>
 internal static class MeEndpoints
 {
@@ -23,7 +25,34 @@ internal static class MeEndpoints
             .WithName("DeleteMyAccount")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        // Open without consent: this is where it is given.
+        me.MapGet("/consent", async (CurrentUser user, IHealthConsentService consent, CancellationToken ct) =>
+                Results.Ok(await consent.GetAsync(user.Id, ct)))
+            .WithName("GetHealthConsent")
+            .Produces<HealthConsentStatus>();
+        me.MapPost("/consent", GrantConsentAsync)
+            .WithName("GrantHealthConsent")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+        me.MapDelete("/consent", async (CurrentUser user, IHealthConsentService consent, CancellationToken ct) =>
+            {
+                await consent.WithdrawAsync(user.Id, ct);
+                return Results.NoContent();
+            })
+            .WithName("WithdrawHealthConsent")
+            .Produces(StatusCodes.Status204NoContent);
         return app;
+    }
+
+    private static async Task<IResult> GrantConsentAsync(
+        GrantConsentRequest request,
+        CurrentUser user,
+        IHealthConsentService consent,
+        CancellationToken ct)
+    {
+        var result = await consent.GrantAsync(user.Id, request.Version, ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task ExportAsync(CurrentUser user, IUserDataExporter exporter, HttpContext http, CancellationToken ct)

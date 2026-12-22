@@ -73,6 +73,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         await WriteProfileAsync(userId, writer, cancellationToken);
         await WriteSettingsAsync(userId, writer, cancellationToken);
         await WriteAccountSecurityAsync(userId, writer, cancellationToken);
+        await WriteConsentsAsync(userId, writer, cancellationToken);
 
         var connection = await connections.OpenAsync(cancellationToken);
         await WriteReadingsAsync(connection, userId, writer, cancellationToken);
@@ -182,6 +183,28 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
 
         writer.WriteEndArray();
         writer.WriteEndObject();
+    }
+
+    /// <summary>Consents to processing health data (ADR 0042), withdrawn ones included.</summary>
+    private async Task WriteConsentsAsync(UserId userId, Utf8JsonWriter writer, CancellationToken cancellationToken)
+    {
+        writer.WriteStartArray("consents");
+        var consents = db.HealthDataConsents.AsNoTracking()
+            .Where(c => c.UserId == userId.Value)
+            .OrderBy(c => c.GrantedAtUtc)
+            .Select(c => new { c.Version, c.GrantedAtUtc, c.WithdrawnAtUtc })
+            .AsAsyncEnumerable();
+        await foreach (var c in consents.WithCancellation(cancellationToken))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("purpose", "healthData");
+            writer.WriteString("version", c.Version);
+            writer.WriteString("grantedAtUtc", c.GrantedAtUtc.UtcDateTime);
+            WriteNullableInstant(writer, "withdrawnAtUtc", c.WithdrawnAtUtc?.UtcDateTime);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
     }
 
     private static async Task WriteReadingsAsync(DbConnection connection, UserId userId, Utf8JsonWriter writer, CancellationToken ct)

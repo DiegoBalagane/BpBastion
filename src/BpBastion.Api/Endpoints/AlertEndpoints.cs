@@ -13,7 +13,7 @@ internal static class AlertEndpoints
 {
     public static IEndpointRouteBuilder MapAlertEndpoints(this IEndpointRouteBuilder app)
     {
-        var alerts = app.MapGroup("/api/alerts").RequireAuthorization().WithTags("Alerts");
+        var alerts = app.MapGroup("/api/alerts").RequireAuthorization().RequireHealthConsent().WithTags("Alerts");
 
         alerts.MapGet("/", ListAsync)
             .WithName("ListAlerts")
