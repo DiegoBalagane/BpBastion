@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- The S04a reference scripts (expected values computed by db/reference/generate.mjs) run unchanged as fixtures. -->
     <EmbeddedResource Include="..\..\db\reference\0*.sql" LogicalName="Reference.%(Filename)%(Extension)" />
+    <!-- The production database script, run by LeastPrivilegeTests (ADR 0041). -->
+    <EmbeddedResource Include="..\..\deploy\sql\init.sql" LogicalName="Deploy.init.sql" />
   </ItemGroup>
 
 </Project>

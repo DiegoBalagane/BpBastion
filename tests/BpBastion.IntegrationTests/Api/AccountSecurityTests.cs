@@ -166,6 +166,20 @@ public sealed class AccountSecurityTests(BpFixture fixture)
         config.GetProperty("registrationEnabled").GetBoolean().ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task DemoNotice_IsOffUnlessConfigured()
+    {
+        using var demo = fixture.NewFactory(overrides: new Dictionary<string, string?> { ["Hosting:DemoNotice"] = "true" });
+        using var demoClient = demo.CreateApiClient();
+        using var client = fixture.Api.CreateApiClient();
+
+        var shown = await demoClient.GetJsonAsync("/api/auth/config");
+        var hidden = await client.GetJsonAsync("/api/auth/config");
+
+        shown.GetProperty("demoNotice").GetBoolean().ShouldBeTrue();
+        hidden.GetProperty("demoNotice").GetBoolean().ShouldBeFalse();
+    }
+
     /// <summary>Runs setup and enable like the settings screen; returns a client whose token carries the factor.</summary>
     private async Task<(HttpClient Client, List<string> RecoveryCodes, string Key)> EnableMfaAsync(TestUser user)
     {

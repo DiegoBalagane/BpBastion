@@ -40,6 +40,24 @@ describe('Registration', () => {
   });
 });
 
+describe('Demo notice', () => {
+  it('is shown when the server says the stack is a public demo', async () => {
+    signedOut();
+    server.use(
+      http.get('/api/auth/config', () => HttpResponse.json({ registrationEnabled: false, demoNotice: true })),
+    );
+    renderApp('/logowanie');
+    expect(await screen.findByText(pl.demoNotice)).toBeVisible();
+  });
+
+  it('is absent otherwise', async () => {
+    signedOut();
+    renderApp('/logowanie');
+    await screen.findByLabelText(t.email);
+    expect(screen.queryByText(pl.demoNotice)).not.toBeInTheDocument();
+  });
+});
+
 describe('Two-step sign-in', () => {
   it('asks for the code only after the server does, then sends it', async () => {
     signedOut();
