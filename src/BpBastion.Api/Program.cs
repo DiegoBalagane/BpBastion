@@ -32,6 +32,13 @@ if (args is [AdminCli.Verb, ..])
     return;
 }
 
+// Deploy step (ADR 0041): migrate with a login that may change the schema, then exit.
+if (args is [MigrateCli.Verb])
+{
+    await MigrateCli.RunAsync();
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
 
@@ -120,6 +127,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.AddBpAuthentication();
 builder.Services.AddSingleton(RegistrationOptions.Load(builder.Configuration, isDevelopment));
+builder.Services.AddSingleton(DemoOptions.Load(builder.Configuration));
 if (isDevelopment)
 {
     builder.Services.AddOpenApi();

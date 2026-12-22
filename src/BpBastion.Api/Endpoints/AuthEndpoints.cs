@@ -14,7 +14,7 @@ internal sealed record ConfirmEmailRequest(string Token, string Password);
 
 internal sealed record ResetPasswordRequest(string Token, string Password);
 
-internal sealed record AuthConfigResponse(bool RegistrationEnabled);
+internal sealed record AuthConfigResponse(bool RegistrationEnabled, bool DemoNotice);
 
 internal sealed record AccessTokenResponse(string AccessToken, DateTimeOffset ExpiresAt);
 
@@ -71,7 +71,8 @@ internal static class AuthEndpoints
             .Produces(StatusCodes.Status204NoContent);
 
         // Outside the group: the login page asks on every visit, which must not use up the auth budget.
-        app.MapGet(CookiePath + "/config", (RegistrationOptions registration) => Results.Ok(new AuthConfigResponse(registration.Enabled)))
+        app.MapGet(CookiePath + "/config", (RegistrationOptions registration, DemoOptions demo) =>
+                Results.Ok(new AuthConfigResponse(registration.Enabled, demo.NoticeShown)))
             .AllowAnonymous()
             .WithTags("Auth")
             .WithName("GetAuthConfig")
