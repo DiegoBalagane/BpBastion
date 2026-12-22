@@ -18,8 +18,9 @@ for argument in "$@"; do
 done
 
 if [[ -z $tag ]]; then
-  [[ -z $(git -C "$REPO_DIR" status --porcelain) ]] || die "The working tree is not clean; commit, or name a tag."
-  tag=$(git -C "$REPO_DIR" rev-parse --short=12 HEAD)
+  changes=$(git -C "$(host_path "$REPO_DIR")" status --porcelain) || die "git status failed; name a tag."
+  [[ -z $changes ]] || die "The working tree is not clean; commit, or name a tag."
+  tag=$(git -C "$(host_path "$REPO_DIR")" rev-parse --short=12 HEAD)
 fi
 [[ $tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || die "Not a valid image tag: $tag"
 
