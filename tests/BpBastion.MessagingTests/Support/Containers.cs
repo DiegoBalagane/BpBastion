@@ -28,7 +28,7 @@ public sealed class Containers : IAsyncLifetime
     // Random per run: no credential lives in the repository.
     public static readonly string RabbitPassword = Guid.NewGuid().ToString("N");
 
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04").Build();
 
     private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4.4.2-management")
         .WithUsername(RabbitUser)

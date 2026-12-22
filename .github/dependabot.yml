@@ -43,3 +43,7 @@ updates:
     directory: /deploy
     schedule:
       interval: weekly
+    ignore:
+      # SQL Server 2022 stays until a move to 2025 is decided (ADR 0039).
+      - dependency-name: "mssql/server"
+        update-types: ["version-update:semver-major"]

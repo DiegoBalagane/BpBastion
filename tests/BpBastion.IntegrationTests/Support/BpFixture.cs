@@ -23,7 +23,7 @@ public sealed class BpFixture : IAsyncLifetime
     /// <summary>Days of history of the large user: five years, two sessions a day = 3,652 sessions (NFR-PERF).</summary>
     public const int LargeHistoryDays = 1826;
 
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04").Build();
     private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "bpbastion-it-" + Guid.NewGuid().ToString("N"));
     private Task<TestUser>? _largeUser;
     private Task? _referenceData;
