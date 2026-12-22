@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using System.Net;
 using System.Net.Http.Json;
 using BpBastion.Infrastructure.Identity;
@@ -145,7 +146,7 @@ public sealed class AccountTests(BpFixture fixture)
     private async Task<HttpResponseMessage> RegisterAsync(string email, string displayName, string password)
     {
         using var client = fixture.Api.CreateApiClient();
-        return await client.PostAsJsonAsync("/api/auth/register", new { email, displayName, password });
+        return await client.PostAsJsonAsync("/api/auth/register", new { email, displayName, password, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion });
     }
 
     private async Task<HttpResponseMessage> RefreshAsync(string cookie)

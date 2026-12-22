@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
@@ -20,7 +21,7 @@ public sealed class AccountSecurityTests(BpFixture fixture)
     public async Task ANewAccount_CannotSignIn_UntilItsLinkAndPasswordAreUsed()
     {
         var email = NewAddress();
-        using (var registered = await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword }))
+        using (var registered = await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion }))
         {
             registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
@@ -45,7 +46,7 @@ public sealed class AccountSecurityTests(BpFixture fixture)
     public async Task AskingForAnEmail_AnswersTheSameForAnyAddress_AndIsCapped(string url)
     {
         var email = NewAddress();
-        using (await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword }))
+        using (await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion }))
         {
         }
 
@@ -144,7 +145,7 @@ public sealed class AccountSecurityTests(BpFixture fixture)
     public async Task AdminCommands_RefuseUnknownAndUnconfirmedAccounts()
     {
         var email = NewAddress();
-        using (await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword }))
+        using (await PostAsync("/api/auth/register", new { email, displayName = "New", password = TestUser.TestPassword, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion }))
         {
         }
 
@@ -159,7 +160,7 @@ public sealed class AccountSecurityTests(BpFixture fixture)
         using var client = api.CreateApiClient();
 
         using var register = await client.PostAsJsonAsync(
-            "/api/auth/register", new { email = NewAddress(), displayName = "New", password = TestUser.TestPassword });
+            "/api/auth/register", new { email = NewAddress(), displayName = "New", password = TestUser.TestPassword, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion });
         var config = await client.GetJsonAsync("/api/auth/config");
 
         await register.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.registration_disabled");

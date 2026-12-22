@@ -1,5 +1,6 @@
 extern alias api;
 
+using BpBastion.Application.Privacy;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
@@ -139,7 +140,7 @@ internal sealed class ApiHost(HostSettings settings, LogCapture logs) : WebAppli
             HandleCookies = false,
         });
         var email = $"mt-{Guid.NewGuid():N}@example.test";
-        using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName, password = Password });
+        using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName, password = Password, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion });
         registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         await using (var scope = Services.CreateAsyncScope())
         {
