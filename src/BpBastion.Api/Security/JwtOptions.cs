@@ -5,13 +5,16 @@ namespace BpBastion.Api.Security;
 
 /// <summary>
 /// Section "Jwt". The signing key comes from the environment or user-secrets only; it is never committed.
-/// Outside Development a missing or short key stops the host at startup. In Development a missing key is replaced
+/// Outside Development a missing, short or placeholder key stops the host at startup. In Development a missing key is replaced
 /// by a random one that lives as long as the process (tokens die with a restart), so no secret exists in the repo.
 /// </summary>
 internal sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
     public const int MinimumKeyBytes = 32;
+
+    /// <summary>How the value in deploy/.env.example starts: long enough to pass the length check, but public.</summary>
+    private const string PlaceholderPrefix = "change-me";
 
     public string Issuer { get; init; } = string.Empty;
 
@@ -59,6 +62,11 @@ internal sealed class JwtOptions
         if (options.KeyBytes.Length < MinimumKeyBytes)
         {
             errors.Add($"Jwt:SigningKey is required and must be at least {MinimumKeyBytes} bytes (set it via environment or user-secrets).");
+        }
+
+        if (!isDevelopment && options.SigningKey.StartsWith(PlaceholderPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            errors.Add("Jwt:SigningKey is still the placeholder of .env.example; generate a random key.");
         }
 
         if (options.AccessTokenMinutes is < 1 or > 60)

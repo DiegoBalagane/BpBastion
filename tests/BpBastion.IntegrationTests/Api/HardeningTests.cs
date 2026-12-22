@@ -29,6 +29,41 @@ public sealed class HardeningTests(BpFixture fixture)
     }
 
     [Fact]
+    public async Task Reads_OverTheLimit_Get429_PerUser_AndWritesDoNotCount()
+    {
+        using var api = fixture.NewFactory(overrides: new Dictionary<string, string?> { ["RateLimiting:Reads:PermitLimit"] = "2" });
+        var first = await TestUser.CreateAsync(api);
+        var second = await TestUser.CreateAsync(api);
+        var day = new Uri($"/api/days/{Date}", UriKind.Relative);
+        await first.Client.GetJsonAsync(day.OriginalString);
+        await first.Client.GetJsonAsync(day.OriginalString);
+
+        using var limited = await first.Client.GetAsync(day);
+        using var write = await first.Client.PostAsJsonAsync("/api/readings", Http.Reading(Date));
+        using var otherUser = await second.Client.GetAsync(day);
+
+        await limited.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "rate_limit.exceeded");
+        write.StatusCode.ShouldBe(HttpStatusCode.Created);
+        otherUser.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Export_OverItsOwnLimit_Gets429()
+    {
+        using var api = fixture.NewFactory(overrides: new Dictionary<string, string?> { ["RateLimiting:Export:PermitLimit"] = "1" });
+        var user = await TestUser.CreateAsync(api);
+        var export = new Uri("/api/me/export", UriKind.Relative);
+        using var allowed = await user.Client.GetAsync(export);
+
+        using var limited = await user.Client.GetAsync(export);
+        using var otherRead = await user.Client.GetAsync(new Uri($"/api/days/{Date}", UriKind.Relative));
+
+        allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await limited.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "rate_limit.exceeded");
+        otherRead.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Login_OverThePerAddressLimit_Gets429()
     {
         using var api = fixture.NewFactory(overrides: new Dictionary<string, string?> { ["RateLimiting:Auth:PermitLimit"] = "2" });

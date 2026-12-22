@@ -99,6 +99,8 @@ internal sealed class HostSettings(Containers containers)
             ["Database:MigrateOnStartup"] = "false",
             ["RateLimiting:Writes:PermitLimit"] = "100000",
             ["RateLimiting:Auth:PermitLimit"] = "100000",
+            // Tests poll report and alert status far more often than a person does.
+            ["RateLimiting:Reads:PermitLimit"] = "100000",
             ["Telemetry:Otlp:Endpoint"] = string.Empty,
         };
         for (var i = 0; i < Redeliveries.Length; i++)

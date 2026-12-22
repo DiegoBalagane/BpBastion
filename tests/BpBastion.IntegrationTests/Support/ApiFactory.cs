@@ -41,6 +41,8 @@ internal sealed class ApiFactory(
             ["RateLimiting:Writes:PermitLimit"] = "100000",
             ["RateLimiting:Auth:PermitLimit"] = "100000",
             ["RateLimiting:AnalysisRun:PermitLimit"] = "100000",
+            ["RateLimiting:Reads:PermitLimit"] = "100000",
+            ["RateLimiting:Export:PermitLimit"] = "100000",
             ["Serilog:MinimumLevel:Default"] = "Warning",
             ["Telemetry:Otlp:Endpoint"] = string.Empty,
         };
