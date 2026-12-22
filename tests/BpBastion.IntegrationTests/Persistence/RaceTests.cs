@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BpBastion.IntegrationTests.Persistence;
 
 /// <summary>
-/// Two writers of the same key, made deterministic: a competing transaction inserts the row and stays open, the code
-/// under test passes its "does it exist" check (the database uses row versioning) and then waits on the unique key,
+/// Two writers of the same key, made deterministic: a competing transaction writes the row and stays open, the code
+/// under test passes its "does it exist" check (the database uses row versioning) and then waits on that row,
 /// and only then does the competitor commit.
 /// </summary>
 [Collection(BpSuite.Name)]
@@ -70,6 +70,31 @@ public sealed class RaceTests(BpFixture fixture)
         (await OutboxRowsAsync(reportId)).ShouldBe(0, "the losing request must not start a second generation");
     }
 
+    [Fact]
+    public async Task TheSameRefreshTokenUsedByTwoRequestsAtOnce_IsHonouredOnce()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+
+        // The lock changes nothing; it only makes both requests read the token as unused before either consumes it.
+        var statuses = await RunAgainstAsync(
+            "UPDATE auth.RefreshToken SET UsedAtUtc = UsedAtUtc WHERE UserId = @Id",
+            new { user.Id },
+            () => Task.WhenAll(RefreshAsync(user.RefreshCookie), RefreshAsync(user.RefreshCookie)),
+            waiters: 2);
+
+        statuses.Order().ShouldBe([HttpStatusCode.OK, HttpStatusCode.Unauthorized]);
+    }
+
+    private async Task<HttpStatusCode> RefreshAsync(string cookie)
+    {
+        using var client = fixture.Api.CreateApiClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/refresh");
+        request.Headers.Add("X-BP-CSRF", "1");
+        request.Headers.Add("Cookie", cookie);
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+
     private Alert Raise(UserId user, DateOnly day) => Alert.Raise(
         user,
         new Anomaly(
@@ -85,24 +110,23 @@ public sealed class RaceTests(BpFixture fixture)
     private Task<int> OutboxRowsAsync(Guid id) =>
         fixture.ScalarAsync<int>("SELECT COUNT(*) FROM bp.OutboxMessage WHERE Body LIKE @pattern", new { pattern = $"%{id:D}%" });
 
-    private async Task<T> RunAgainstAsync<T>(string competingInsert, object parameters, Func<Task<T>> action)
+    private async Task<T> RunAgainstAsync<T>(string competingWrite, object parameters, Func<Task<T>> action, int waiters = 1)
     {
         await using var competitor = await fixture.OpenSqlAsync();
         await using var transaction = (SqlTransaction)await competitor.BeginTransactionAsync();
-        await competitor.ExecuteAsync(competingInsert, parameters, transaction);
-        var session = await competitor.ExecuteScalarAsync<int>("SELECT @@SPID", transaction: transaction);
+        await competitor.ExecuteAsync(competingWrite, parameters, transaction);
 
         var running = action();
-        await UntilBlockedByAsync(session, running);
+        await UntilWaitingForLocksAsync(waiters, running);
         await transaction.CommitAsync();
         return await running;
     }
 
-    private async Task UntilBlockedByAsync(int session, Task running)
+    private async Task UntilWaitingForLocksAsync(int waiters, Task running)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         while (await fixture.ScalarAsync<int>(
-            "SELECT COUNT(*) FROM sys.dm_exec_requests WHERE blocking_session_id = @session", new { session }) == 0)
+            "SELECT COUNT(*) FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND wait_type LIKE 'LCK%'") < waiters)
         {
             running.IsCompleted.ShouldBeFalse("the code under test finished without meeting the competing row");
             await Task.Delay(20, timeout.Token);

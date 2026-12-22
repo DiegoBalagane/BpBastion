@@ -78,21 +78,6 @@ public sealed class AccountTests(BpFixture fixture)
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
     }
 
-    [Fact]
-    public async Task Refresh_SentEightTimesAtOnce_IsHonouredOnce()
-    {
-        var user = await TestUser.CreateAsync(fixture.Api);
-
-        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => RefreshAsync(user.RefreshCookie)));
-
-        responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
-        responses.Count(r => r.StatusCode == HttpStatusCode.Unauthorized).ShouldBe(7);
-        foreach (var response in responses)
-        {
-            response.Dispose();
-        }
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("bp_refresh=unknown")]
