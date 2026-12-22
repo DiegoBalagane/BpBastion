@@ -3,6 +3,12 @@ import { PublicOnly, RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
 import { RouteError } from './components/RouteError';
 import { pl } from './i18n/pl';
+import {
+  ConfirmEmailPage,
+  ForgotPasswordPage,
+  ResendConfirmationPage,
+  ResetPasswordPage,
+} from './pages/AccountPages';
 import { AuthForm } from './pages/AuthForm';
 import { NotFound } from './pages/NotFound';
 
@@ -25,6 +31,19 @@ export const routes: RouteObject[] = [
             handle: { title: pl.auth.registerTitle },
           },
         ],
+      },
+      // Reached from e-mails: usable signed in or not.
+      { path: 'potwierdz-email', element: <ConfirmEmailPage />, handle: { title: pl.account.confirmTitle } },
+      { path: 'nowe-haslo', element: <ResetPasswordPage />, handle: { title: pl.account.resetTitle } },
+      {
+        path: 'zapomniane-haslo',
+        element: <ForgotPasswordPage />,
+        handle: { title: pl.account.forgotTitle },
+      },
+      {
+        path: 'wyslij-potwierdzenie',
+        element: <ResendConfirmationPage />,
+        handle: { title: pl.account.resendTitle },
       },
       {
         element: <RequireAuth />,

@@ -256,6 +256,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           error={errors.email}
           autoComplete="email"
         />
+        {saved.pendingEmail ? <Notice tone="info">{t.emailPending(saved.pendingEmail)}</Notice> : null}
         {emailChanged ? (
           <Field
             label={t.currentPassword}
