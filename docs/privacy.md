@@ -5,6 +5,18 @@
 ## Rule
 Any session that adds per-user data (tables, files, saga rows, outbox rows tied to a user) MUST extend the export and the delete in the same session and add the table to the registry below.
 
+## Retention
+
+The Worker deletes derived data once a day (ADR 0038, section `Retention`; 0 keeps it forever):
+
+| Data | Deleted after | Setting |
+|---|---|---|
+| Finished report: PDF, data snapshot and the `bp.ReportSagaState` row | 90 days since it completed or failed | `Retention:ReportDays` |
+| `bp.ReminderSent` rows | 30 days since the reminder was queued (at least 7) | `Retention:ReminderSentDays` |
+
+Readings, alerts, settings and the account are kept until the user deletes the account. Copies outside the database and
+the report volume (e-mails already sent, backups) are not reached.
+
 ## Registry of per-user data
 
 | Table / store | Export section | Erased by |
