@@ -1,0 +1,8 @@
+# /etc/cron.d/bpbastion (the user needs access to Docker). Output goes to journald, which rotates it:
+#   journalctl -t bp-backup -t bp-monitor
+# Container logs are rotated by docker-compose.prod.yml (10 MB x 5 per service).
+SHELL=/bin/bash
+
+# m  h  dom mon dow user  command
+15   1  *   *   *   root  /opt/bpbastion/deploy/ops/backup.sh 2>&1 | logger -t bp-backup
+*/5  *  *   *   *   root  /opt/bpbastion/deploy/ops/monitor.sh 2>&1 | logger -t bp-monitor
