@@ -1,5 +1,6 @@
 using BpBastion.Infrastructure;
 using BpBastion.Infrastructure.Analysis;
+using BpBastion.Infrastructure.Identity;
 using BpBastion.Infrastructure.Messaging;
 using BpBastion.Infrastructure.Notifications;
 using BpBastion.Infrastructure.Observability;
@@ -26,6 +27,7 @@ builder.Services.AddBpTelemetry(builder.Configuration, builder.Environment, serv
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddReminders(builder.Configuration);
+builder.Services.AddAccountEmails(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddMlAnalysis(builder.Configuration);
 var mlBatch = builder.Configuration.GetSection(MlBatchOptions.SectionName).Get<MlBatchOptions>() ?? new MlBatchOptions();
 var retention = builder.Services.AddRetention(builder.Configuration);
@@ -105,6 +107,7 @@ builder.Services.AddBpMessaging(
         x.AddConsumer<SendAlertNotificationConsumer, SendAlertNotificationConsumerDefinition>();
         x.AddConsumer<SendCriticalAlertNotificationConsumer, SendCriticalAlertNotificationConsumerDefinition>();
         x.AddConsumer<SendReminderConsumer, SendReminderConsumerDefinition>();
+        x.AddConsumer<SendAccountEmailConsumer, SendAccountEmailConsumerDefinition>();
         x.AddConsumer<RunMlAnalysisConsumer, RunMlAnalysisConsumerDefinition>();
     },
     (_, cfg) => cfg.UsePublishMessageScheduler(),

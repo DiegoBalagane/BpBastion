@@ -9,7 +9,8 @@ public sealed record AuthSession(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt);
 
-public sealed record AccountProfile(string DisplayName, string Email, DateTimeOffset CreatedAt);
+/// <param name="PendingEmail">A new address waiting for its confirmation link, if any.</param>
+public sealed record AccountProfile(string DisplayName, string Email, DateTimeOffset CreatedAt, string? PendingEmail = null);
 
 /// <summary>
 /// Account lifecycle and credentials (NFR-SEC). Failures that could reveal whether an account exists
@@ -19,12 +20,28 @@ public sealed record AccountProfile(string DisplayName, string Email, DateTimeOf
 public interface IAccountService
 {
     /// <summary>
-    /// Creates an account. An already registered e-mail yields the same success so that registration cannot be
-    /// used to probe for accounts (ADR 0016).
+    /// Creates an unconfirmed account and e-mails a confirmation link. An already registered e-mail yields the same
+    /// success so that registration cannot be used to probe for accounts (ADR 0016, ADR 0039).
     /// </summary>
     Task<Result> RegisterAsync(string email, string displayName, string password, CancellationToken cancellationToken);
 
-    Task<Result<AuthSession>> LoginAsync(string email, string password, CancellationToken cancellationToken);
+    /// <summary>
+    /// Confirms a new account or a new address. Needs the password too, so that whoever typed somebody else's
+    /// address does not get a usable account when the owner of the mailbox clicks the link.
+    /// </summary>
+    Task<Result> ConfirmEmailAsync(string token, string password, CancellationToken cancellationToken);
+
+    /// <summary>Sends another confirmation link. Silent when there is no unconfirmed account or the hourly cap is hit.</summary>
+    Task RequestConfirmationAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Sends a reset link. Silent when there is no account or the hourly cap is hit.</summary>
+    Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Sets a new password from a reset link, confirms the address, lifts a lockout and ends every session.</summary>
+    Task<Result> ResetPasswordAsync(string token, string password, CancellationToken cancellationToken);
+
+    /// <param name="mfaCode">TOTP or recovery code, needed when two-step verification is on.</param>
+    Task<Result<AuthSession>> LoginAsync(string email, string password, string? mfaCode, CancellationToken cancellationToken);
 
     /// <summary>Rotates the refresh token; a token that was already used revokes its whole family.</summary>
     Task<Result<AuthSession>> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
@@ -35,16 +52,15 @@ public interface IAccountService
     Task<Result<AccountProfile>> GetProfileAsync(UserId userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the display name and, when it differs, the e-mail. An e-mail change needs the current password
-    /// because the e-mail is the login name, and it ends every session but <paramref name="currentSessionId"/>
-    /// (all of them when that is <c>null</c>). Must run inside an <c>ITransactionRunner</c> transaction.
+    /// Changes the display name and, when it differs, starts an e-mail change: the current password is needed, a
+    /// confirmation link goes to the new address and the old one stays until it is used. An address that belongs to
+    /// somebody else gives the same success and no e-mail. Must run inside an <c>ITransactionRunner</c> transaction.
     /// </summary>
     Task<Result> UpdateProfileAsync(
         UserId userId,
         string displayName,
         string email,
         string? currentPassword,
-        Guid? currentSessionId,
         CancellationToken cancellationToken);
 
     /// <summary>Re-authentication for destructive actions. Wrong passwords count towards the lockout.</summary>
@@ -64,5 +80,11 @@ public interface IAccountService
 public interface IAccessTokenIssuer
 {
     /// <param name="sessionId">The refresh-token family the access token belongs to.</param>
-    (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp, Guid sessionId);
+    /// <param name="mfaVerified">The session passed a second factor.</param>
+    (string Token, DateTimeOffset ExpiresAt) Issue(
+        UserId userId,
+        IReadOnlyCollection<string> roles,
+        string securityStamp,
+        Guid sessionId,
+        bool mfaVerified);
 }

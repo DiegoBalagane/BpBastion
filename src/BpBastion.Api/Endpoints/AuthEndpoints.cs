@@ -1,11 +1,20 @@
 using BpBastion.Api.Http;
+using BpBastion.Api.Security;
 using BpBastion.Application.Identity;
 
 namespace BpBastion.Api.Endpoints;
 
 internal sealed record RegisterRequest(string Email, string DisplayName, string Password);
 
-internal sealed record LoginRequest(string Email, string Password);
+internal sealed record LoginRequest(string Email, string Password, string? MfaCode = null);
+
+internal sealed record EmailRequest(string Email);
+
+internal sealed record ConfirmEmailRequest(string Token, string Password);
+
+internal sealed record ResetPasswordRequest(string Token, string Password);
+
+internal sealed record AuthConfigResponse(bool RegistrationEnabled);
 
 internal sealed record AccessTokenResponse(string AccessToken, DateTimeOffset ExpiresAt);
 
@@ -31,6 +40,23 @@ internal static class AuthEndpoints
         auth.MapPost("/register", RegisterAsync)
             .WithName("Register")
             .Produces(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+        auth.MapPost("/confirm-email", ConfirmEmailAsync)
+            .WithName("ConfirmEmail")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        auth.MapPost("/resend-confirmation", ResendConfirmationAsync)
+            .WithName("ResendConfirmation")
+            .Produces(StatusCodes.Status202Accepted);
+        auth.MapPost("/forgot-password", ForgotPasswordAsync)
+            .WithName("ForgotPassword")
+            .Produces(StatusCodes.Status202Accepted);
+        auth.MapPost("/reset-password", ResetPasswordAsync)
+            .WithName("ResetPassword")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest);
         auth.MapPost("/login", LoginAsync)
             .WithName("Login")
@@ -43,6 +69,13 @@ internal static class AuthEndpoints
         auth.MapPost("/logout", LogoutAsync)
             .WithName("Logout")
             .Produces(StatusCodes.Status204NoContent);
+
+        // Outside the group: the login page asks on every visit, which must not use up the auth budget.
+        app.MapGet(CookiePath + "/config", (RegistrationOptions registration) => Results.Ok(new AuthConfigResponse(registration.Enabled)))
+            .AllowAnonymous()
+            .WithTags("Auth")
+            .WithName("GetAuthConfig")
+            .Produces<AuthConfigResponse>();
         return app;
     }
 
@@ -59,10 +92,44 @@ internal static class AuthEndpoints
         Expires = expires,
     };
 
-    private static async Task<IResult> RegisterAsync(RegisterRequest request, IAccountService accounts, CancellationToken ct)
+    private static async Task<IResult> RegisterAsync(
+        RegisterRequest request,
+        IAccountService accounts,
+        RegistrationOptions registration,
+        CancellationToken ct)
     {
+        if (!registration.Enabled)
+        {
+            return Results.Problem(Problems.Create(
+                StatusCodes.Status403Forbidden, "auth.registration_disabled", "Registration is closed."));
+        }
+
         var result = await accounts.RegisterAsync(request.Email, request.DisplayName, request.Password, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.Accepted();
+    }
+
+    private static async Task<IResult> ConfirmEmailAsync(ConfirmEmailRequest request, IAccountService accounts, CancellationToken ct)
+    {
+        var result = await accounts.ConfirmEmailAsync(request.Token, request.Password, ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+    }
+
+    private static async Task<IResult> ResendConfirmationAsync(EmailRequest request, IAccountService accounts, CancellationToken ct)
+    {
+        await accounts.RequestConfirmationAsync(request.Email, ct);
+        return Results.Accepted();
+    }
+
+    private static async Task<IResult> ForgotPasswordAsync(EmailRequest request, IAccountService accounts, CancellationToken ct)
+    {
+        await accounts.RequestPasswordResetAsync(request.Email, ct);
+        return Results.Accepted();
+    }
+
+    private static async Task<IResult> ResetPasswordAsync(ResetPasswordRequest request, IAccountService accounts, CancellationToken ct)
+    {
+        var result = await accounts.ResetPasswordAsync(request.Token, request.Password, ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task<IResult> LoginAsync(
@@ -71,7 +138,7 @@ internal static class AuthEndpoints
         HttpContext http,
         CancellationToken ct)
     {
-        var result = await accounts.LoginAsync(request.Email, request.Password, ct);
+        var result = await accounts.LoginAsync(request.Email, request.Password, request.MfaCode, ct);
         return result.IsFailure ? result.Error.ToProblem() : Issued(http, result.Value);
     }
 

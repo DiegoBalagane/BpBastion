@@ -18,6 +18,9 @@ public sealed class RefreshToken
 
     public byte[] TokenHash { get; init; } = [];
 
+    /// <summary>The session passed a second factor; carried over to every rotation of the family.</summary>
+    public bool MfaVerified { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; init; }
 
     public DateTimeOffset ExpiresAtUtc { get; init; }

@@ -19,7 +19,8 @@ public sealed record SettingsView(
     ThresholdsDto Thresholds,
     bool ReminderOptOut,
     string DisplayName,
-    string Email);
+    string Email,
+    string? PendingEmail = null);
 
 public sealed record UpdateSettingsCommand(
     UserId UserId,
@@ -31,5 +32,4 @@ public sealed record UpdateSettingsCommand(
     bool ReminderOptOut,
     string DisplayName,
     string Email,
-    string? CurrentPassword,
-    Guid? SessionId = null);
+    string? CurrentPassword);

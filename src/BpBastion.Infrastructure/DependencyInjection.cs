@@ -113,8 +113,11 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<BpDbContext>()
+            .AddTokenProvider<AuthenticatorTokenProvider<ApplicationUser>>(TokenOptions.DefaultAuthenticatorProvider)
             .AddPasswordValidator<BoundedPasswordValidator>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IMfaService, MfaService>();
+        services.AddScoped<AdminAccountCommands>();
     }
 
     /// <summary>Applies pending migrations. Call only in Development (NFR-OPS); production migrates via a deploy step.</summary>
