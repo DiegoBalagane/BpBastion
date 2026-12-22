@@ -5,3 +5,5 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 add_header Cross-Origin-Resource-Policy "same-origin" always;
 add_header X-Frame-Options "DENY" always;
+# Empty unless HSTS_MAX_AGE is set; nginx omits a header with an empty value.
+add_header Strict-Transport-Security $bp_hsts always;
