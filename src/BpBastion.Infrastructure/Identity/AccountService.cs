@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using BpBastion.Application.Abstractions;
 using BpBastion.Application.Identity;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Persistence;
@@ -19,6 +20,7 @@ internal sealed partial class AccountService(
     BpDbContext db,
     IAccessTokenIssuer tokenIssuer,
     IOptions<AuthOptions> options,
+    ITransactionRunner transactions,
     TimeProvider clock,
     ILogger<AccountService> logger) : IAccountService
 {
@@ -119,6 +121,28 @@ internal sealed partial class AccountService(
         }
 
         var hash = Hash(refreshToken);
+        var owner = await db.RefreshTokens
+            .Where(t => t.TokenHash == hash)
+            .Select(t => (Guid?)t.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (owner is not { } userId)
+        {
+            return AccountErrors.InvalidRefreshToken;
+        }
+
+        // One transaction under the user's session lock: a second request with the same token runs only after the
+        // successor of the first one is committed, so revoking the family also revokes that successor (ADR 0035).
+        return await transactions.ExecuteAsync(
+            async ct =>
+            {
+                await LockSessionsAsync(userId, ct);
+                return await RotateAsync(hash, ct);
+            },
+            cancellationToken);
+    }
+
+    private async Task<Result<AuthSession>> RotateAsync(byte[] hash, CancellationToken cancellationToken)
+    {
         var row = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
         if (row is null)
         {
@@ -140,7 +164,7 @@ internal sealed partial class AccountService(
             return AccountErrors.InvalidRefreshToken;
         }
 
-        // Atomic single-use: of two concurrent requests with the same token exactly one gets 1 row.
+        // Single use also without the lock: the update takes the token only while nobody else has.
         var consumed = await db.RefreshTokens
             .Where(t => t.Id == row.Id && t.UsedAtUtc == null && t.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAtUtc, now), cancellationToken);
@@ -169,14 +193,23 @@ internal sealed partial class AccountService(
         }
 
         var hash = Hash(refreshToken);
-        var familyId = await db.RefreshTokens
+        var session = await db.RefreshTokens
             .Where(t => t.TokenHash == hash)
-            .Select(t => (Guid?)t.FamilyId)
+            .Select(t => new { t.UserId, t.FamilyId })
             .FirstOrDefaultAsync(cancellationToken);
-        if (familyId is { } family)
+        if (session is null)
         {
-            await RevokeFamilyAsync(family, clock.GetUtcNow(), cancellationToken);
+            return;
         }
+
+        // Under the same lock as a rotation, so a refresh running at the same moment cannot outlive the logout.
+        await transactions.ExecuteAsync(
+            async ct =>
+            {
+                await LockSessionsAsync(session.UserId, ct);
+                return await RevokeFamilyAsync(session.FamilyId, clock.GetUtcNow(), ct);
+            },
+            cancellationToken);
     }
 
     public async Task<Result<AccountProfile>> GetProfileAsync(UserId userId, CancellationToken cancellationToken)
@@ -195,6 +228,7 @@ internal sealed partial class AccountService(
         string displayName,
         string email,
         string? currentPassword,
+        Guid? currentSessionId,
         CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
@@ -210,6 +244,8 @@ internal sealed partial class AccountService(
                 return AccountErrors.PasswordRequiredForEmailChange;
             }
 
+            // Taken before the account row is written: a refresh locks in the same order, so neither deadlocks.
+            await LockSessionsAsync(user.Id, cancellationToken);
             var verified = await VerifyPasswordAsync(user, currentPassword);
             if (verified.IsFailure)
             {
@@ -230,6 +266,8 @@ internal sealed partial class AccountService(
                     ? AccountErrors.EmailUnavailable
                     : AccountErrors.InvalidEmail;
             }
+
+            await RevokeOtherSessionsAsync(user.Id, currentSessionId, clock.GetUtcNow(), cancellationToken);
         }
 
         if (!string.Equals(user.DisplayName, displayName, StringComparison.Ordinal))
@@ -318,7 +356,7 @@ internal sealed partial class AccountService(
     {
         var roles = await users.GetRolesAsync(user);
         var stamp = await users.GetSecurityStampAsync(user) ?? string.Empty;
-        var (accessToken, accessExpiresAt) = tokenIssuer.Issue(new UserId(user.Id), [.. roles], stamp);
+        var (accessToken, accessExpiresAt) = tokenIssuer.Issue(new UserId(user.Id), [.. roles], stamp, familyId);
 
         var raw = WebEncoders(RandomNumberGenerator.GetBytes(RefreshTokenBytes));
         var expiresAt = now.AddDays(_options.RefreshTokenDays);
@@ -346,6 +384,35 @@ internal sealed partial class AccountService(
         db.RefreshTokens
             .Where(t => t.FamilyId == familyId && t.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, now), cancellationToken);
+
+    private Task<int> RevokeOtherSessionsAsync(
+        Guid userId,
+        Guid? keptFamilyId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // Guid.Empty is no family, so without a current session every one is revoked.
+        var kept = keptFamilyId ?? Guid.Empty;
+        return db.RefreshTokens
+            .Where(t => t.UserId == userId && t.FamilyId != kept && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, now), cancellationToken);
+    }
+
+    /// <summary>
+    /// Serialises everything that rotates or revokes one user's refresh tokens until the current transaction ends.
+    /// Row locks cannot do it: a revocation does not wait for a successor that is not inserted yet.
+    /// </summary>
+    private Task<int> LockSessionsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var resource = "bp-sessions:" + userId.ToString("N");
+        return db.Database.ExecuteSqlAsync(
+            $"""
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
+            IF @result < 0 THROW 51000, 'The session lock was not granted.', 1;
+            """,
+            cancellationToken);
+    }
 
     private void BurnHashTime() =>
         _ = users.PasswordHasher.HashPassword(new ApplicationUser(), "timing-equalisation-only");

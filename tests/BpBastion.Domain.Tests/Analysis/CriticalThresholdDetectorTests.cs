@@ -10,13 +10,12 @@ public class CriticalThresholdDetectorTests
     private readonly CriticalThresholdDetector _detector = new();
 
     [Fact]
-    public void Detect_NoReadings_ReportsInsufficientData_BR9()
+    public void Detect_NoReadings_CompletesWithNoFindings_SoStaleAlertsCanBeWithdrawn()
     {
         var outcome = _detector.Detect(Context([]));
 
-        var insufficient = outcome.ShouldBeOfType<DetectionOutcome.InsufficientData>();
-        insufficient.Required.ShouldBe(new MinimumData(1, DataUnit.Readings));
-        insufficient.Available.ShouldBe(0);
+        _detector.MinimumData.ShouldBe(MinimumData.None);
+        AnomaliesOf(outcome).ShouldBeEmpty();
     }
 
     [Theory]

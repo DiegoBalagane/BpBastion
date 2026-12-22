@@ -80,7 +80,7 @@ Compose reads everything from `deploy/.env` (gitignored; `deploy/.env.example` i
 |---|---|---|
 | `MSSQL_SA_PASSWORD` | yes | SQL Server `sa` password (also used in the connection string) |
 | `RABBITMQ_DEFAULT_USER`, `RABBITMQ_DEFAULT_PASS` | yes | RabbitMQ credentials, shared by Api and Worker |
-| `JWT_SIGNING_KEY` | yes | HMAC key for access tokens, at least 32 bytes |
+| `JWT_SIGNING_KEY` | yes | HMAC key for access tokens, at least 32 bytes; the example placeholder is refused outside Development |
 | `WEB_PORT` | no (80) | Port of the web front door on loopback |
 | `API_PORT`, `RABBITMQ_MGMT_PORT`, `MAILPIT_UI_PORT`, `ASPIRE_UI_PORT` | no | Loopback ports of the other published services |
 | `BP_ENVIRONMENT` | no (`Production`) | `Development` enables the synthetic seed endpoint and OpenAPI, for demos on your own machine only |
@@ -128,6 +128,10 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0032](docs/adr/0032-integration-test-strategy.md) | Integration test strategy |
 | [0033](docs/adr/0033-messaging-test-strategy.md) | Messaging test strategy |
 | [0034](docs/adr/0034-coverage-gate.md) | Coverage gate on merged reports |
+| [0035](docs/adr/0035-session-lock-and-email-change.md) | One lock per user for refresh tokens; e-mail change ends other sessions |
+| [0036](docs/adr/0036-critical-detector-needs-no-data.md) | The critical-threshold detector runs on an empty window |
+| [0037](docs/adr/0037-read-limits-and-placeholder-key.md) | Limits for reads and the export; the example signing key is refused |
+| [0038](docs/adr/0038-retention.md) | Retention of report files and reminder keys |
 
 ## Testing and coverage
 

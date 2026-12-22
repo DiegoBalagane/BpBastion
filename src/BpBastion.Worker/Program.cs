@@ -6,6 +6,7 @@ using BpBastion.Infrastructure.Observability;
 using BpBastion.Infrastructure.Reminders;
 using BpBastion.Infrastructure.Reports;
 using BpBastion.Infrastructure.Reports.Storage;
+using BpBastion.Infrastructure.Retention;
 using BpBastion.Worker;
 using BpBastion.Worker.Consumers;
 using BpBastion.Worker.Consumers.Reports;
@@ -27,6 +28,7 @@ builder.Services.AddNotifications(builder.Configuration, builder.Environment.IsD
 builder.Services.AddReminders(builder.Configuration);
 builder.Services.AddMlAnalysis(builder.Configuration);
 var mlBatch = builder.Configuration.GetSection(MlBatchOptions.SectionName).Get<MlBatchOptions>() ?? new MlBatchOptions();
+var retention = builder.Services.AddRetention(builder.Configuration);
 var connectionString = builder.Configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
     ?? throw new InvalidOperationException($"Connection string '{DependencyInjection.ConnectionStringName}' is not configured.");
 
@@ -66,6 +68,15 @@ builder.Services.AddQuartz(q =>
         .ForJob(MlAnalysisBatchJob.Key)
         .WithCronSchedule(
             $"0 0 {mlBatch.HourUtc} * * ?",
+            c => c.InTimeZone(TimeZoneInfo.Utc).WithMisfireHandlingInstructionFireAndProceed()));
+
+    // Retention (ADR 0038): once a day; a missed run is fired once on start-up, deleting late is harmless.
+    q.AddJob<RetentionJob>(j => j.WithIdentity(RetentionJob.Key).StoreDurably());
+    q.AddTrigger(t => t
+        .WithIdentity("retention-daily", "retention")
+        .ForJob(RetentionJob.Key)
+        .WithCronSchedule(
+            $"0 30 {retention.HourUtc} * * ?",
             c => c.InTimeZone(TimeZoneInfo.Utc).WithMisfireHandlingInstructionFireAndProceed()));
 });
 builder.Services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);

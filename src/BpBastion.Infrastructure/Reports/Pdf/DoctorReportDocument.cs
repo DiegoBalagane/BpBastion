@@ -197,9 +197,9 @@ internal sealed class DoctorReportDocument(DoctorReportData data, DateOnly gener
         col.Spacing(4);
         col.Item().Element(SectionTitle("Rozkład dni według klasy średniej dziennej"));
         col.Item().Text(
-            $"Poniżej progów (< {_s.Thresholds.NormalSystolicBelow}/{_s.Thresholds.NormalDiastolicBelow}): {data.Classes.Normal} dni   ·   "
-            + $"pośrednie: {data.Classes.Borderline} dni   ·   "
-            + $"podwyższone (≥ {_s.Thresholds.ElevatedSystolicFrom} lub ≥ {_s.Thresholds.ElevatedDiastolicFrom}): {data.Classes.Elevated} dni");
+            $"Poniżej progów (< {_s.Thresholds.NormalSystolicBelow}/{_s.Thresholds.NormalDiastolicBelow}): {data.Classes.Normal} {ReportText.DaysWord(data.Classes.Normal)}   ·   "
+            + $"pośrednie: {data.Classes.Borderline} {ReportText.DaysWord(data.Classes.Borderline)}   ·   "
+            + $"podwyższone (≥ {_s.Thresholds.ElevatedSystolicFrom} lub ≥ {_s.Thresholds.ElevatedDiastolicFrom}): {data.Classes.Elevated} {ReportText.DaysWord(data.Classes.Elevated)}");
     });
 
     private void Variability(IContainer c) => c.Column(col =>

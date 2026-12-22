@@ -44,6 +44,19 @@ public sealed class AlertLifecycleTests(BpFixture fixture)
         (await SingleAlertAsync(user)).ShouldBe(raised with { Status = "acknowledged" });
     }
 
+    [Fact]
+    public async Task RemovingTheOnlyReading_WithdrawsItsCriticalAlert()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+        var reading = await user.Client.RecordAsync(Http.Reading(Date, systolic: 190, diastolic: 100));
+        var raised = await SingleAlertAsync(user);
+
+        using var removed = await user.Client.DeleteAsync(new Uri($"/api/readings/{reading}", UriKind.Relative));
+
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await SingleAlertAsync(user)).ShouldBe(raised with { Status = "superseded" });
+    }
+
     private static async Task CorrectAsync(TestUser user, Guid reading, int systolic, int diastolic)
     {
         using var response = await user.Client.PutAsJsonAsync($"/api/readings/{reading}", new { systolic, diastolic });

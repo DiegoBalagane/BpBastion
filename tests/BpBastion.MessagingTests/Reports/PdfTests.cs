@@ -98,6 +98,8 @@ public sealed class ReportIsolationTests(Containers containers)
 
         text.ShouldContain("Wanda Wlasciciel");
         text.ShouldContain("146,0/92,0");
+        // A one-day report: the single day is "1 dzień", never "1 dni".
+        text.ShouldNotContain(" 1 dni");
         text.ShouldNotContain("Zbigniew");
         text.ShouldNotContain("188");
         text.ShouldNotContain("118");

@@ -110,7 +110,7 @@ public sealed class UpdateSettingsHandler(
             {
                 // The only step that can fail on business grounds runs first, so a failure leaves nothing to undo.
                 var profile = await accounts.UpdateProfileAsync(
-                    command.UserId, displayName, email, command.CurrentPassword, ct);
+                    command.UserId, displayName, email, command.CurrentPassword, command.SessionId, ct);
                 if (profile.IsFailure)
                 {
                     return profile;

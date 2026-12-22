@@ -11,6 +11,8 @@ internal static class ApiHardening
 {
     public const string CorsPolicy = "web";
 
+    public const string ExportRateLimitPolicy = "export";
+
     /// <summary>Payloads are tiny (a note is capped at 500 characters); 16 KiB leaves headroom.</summary>
     public const long MaxRequestBodyBytes = 16 * 1024;
 
@@ -53,6 +55,27 @@ internal static class ApiHardening
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // Every signed-in GET counts, so a new read endpoint is covered without an annotation (ADR 0037).
+            var readPermits = builder.Configuration.GetValue("RateLimiting:Reads:PermitLimit", 300);
+            var readWindow = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:Reads:WindowSeconds", 60));
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+                HttpMethods.IsGet(httpContext.Request.Method) && CurrentUser.TryGetUserId(httpContext.User, out var userId)
+                    ? RateLimitPartition.GetFixedWindowLimiter(
+                        "reads-user:" + userId,
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = readPermits, Window = readWindow, QueueLimit = 0 })
+                    : RateLimitPartition.GetNoLimiter("unlimited"));
+            // The export reads everything the user has, so it gets a much smaller budget of its own.
+            var exportPermits = builder.Configuration.GetValue("RateLimiting:Export:PermitLimit", 5);
+            var exportWindow = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:Export:WindowSeconds", 600));
+            options.AddPolicy(ExportRateLimitPolicy, httpContext =>
+            {
+                var key = CurrentUser.TryGetUserId(httpContext.User, out var userId)
+                    ? "export-user:" + userId
+                    : "export-ip:" + httpContext.Connection.RemoteIpAddress;
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    key,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = exportPermits, Window = exportWindow, QueueLimit = 0 });
+            });
             options.AddPolicy(MeasurementEndpoints.WriteRateLimitPolicy, httpContext =>
             {
                 // Per user once authenticated, otherwise per client address.

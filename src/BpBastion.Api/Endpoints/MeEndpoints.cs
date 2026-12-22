@@ -15,6 +15,7 @@ internal static class MeEndpoints
     {
         var me = app.MapGroup("/api/me").RequireAuthorization().WithTags("Privacy");
         me.MapGet("/export", ExportAsync)
+            .RequireRateLimiting(ApiHardening.ExportRateLimitPolicy)
             .WithName("ExportMyData")
             .Produces(StatusCodes.Status200OK, contentType: "application/json");
         me.MapDelete("/", DeleteAsync)

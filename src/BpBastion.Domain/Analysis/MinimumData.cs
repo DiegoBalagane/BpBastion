@@ -12,7 +12,7 @@ public enum DataUnit
 /// </summary>
 public sealed record MinimumData
 {
-    /// <summary>For detectors that need no history (e.g. a missing-slot check).</summary>
+    /// <summary>For detectors that need no history (the critical threshold, a missing-slot check).</summary>
     public static readonly MinimumData None = new(0, DataUnit.Readings);
 
     public MinimumData(int count, DataUnit unit)

@@ -36,13 +36,15 @@ public interface IAccountService
 
     /// <summary>
     /// Changes the display name and, when it differs, the e-mail. An e-mail change needs the current password
-    /// because the e-mail is the login name.
+    /// because the e-mail is the login name, and it ends every session but <paramref name="currentSessionId"/>
+    /// (all of them when that is <c>null</c>). Must run inside an <c>ITransactionRunner</c> transaction.
     /// </summary>
     Task<Result> UpdateProfileAsync(
         UserId userId,
         string displayName,
         string email,
         string? currentPassword,
+        Guid? currentSessionId,
         CancellationToken cancellationToken);
 
     /// <summary>Re-authentication for destructive actions. Wrong passwords count towards the lockout.</summary>
@@ -61,5 +63,6 @@ public interface IAccountService
 /// <summary>Issues the short-lived JWT; implemented by the Api, which owns the signing key.</summary>
 public interface IAccessTokenIssuer
 {
-    (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp);
+    /// <param name="sessionId">The refresh-token family the access token belongs to.</param>
+    (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp, Guid sessionId);
 }

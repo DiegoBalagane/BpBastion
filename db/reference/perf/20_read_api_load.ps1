@@ -1,6 +1,6 @@
 # Load loop for the read endpoints (ADR 0014): N sequential requests per endpoint and range profile after a 15-request warm-up,
 # prints p50/p95/p99. The API must run as the perf user (DevAuth__UserId=33333333-0000-0000-0000-000000000001) on a
-# database loaded with 10_perf_dataset.sql. Usage: pwsh db/reference/perf/20_read_api_load.ps1 -Base http://127.0.0.1:5104 -N 300
+# database loaded with 10_perf_dataset.sql and with RateLimiting__Reads__PermitLimit=100000 (one user, ADR 0037). Usage: pwsh db/reference/perf/20_read_api_load.ps1 -Base http://127.0.0.1:5104 -N 300
 param([string]$Base = 'http://127.0.0.1:5104', [int]$N = 300)
 $client = [System.Net.Http.HttpClient]::new()
 $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('DevAuth')

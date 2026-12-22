@@ -63,6 +63,7 @@ public sealed class FailureTests(BpFixture fixture)
     [Theory]
     [InlineData("Jwt:SigningKey", "")]
     [InlineData("Jwt:SigningKey", "31-bytes-is-one-byte-too-short!")]
+    [InlineData("Jwt:SigningKey", "change-me-at-least-32-bytes-of-random-text")]
     [InlineData("Jwt:Issuer", "")]
     [InlineData("Jwt:AccessTokenMinutes", "61")]
     public void InProduction_AnUnsafeTokenConfiguration_StopsTheHost(string key, string value)
