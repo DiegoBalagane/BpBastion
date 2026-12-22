@@ -22,15 +22,17 @@ the report volume (e-mails already sent, backups) are not reached.
 | Table / store | Export section | Erased by |
 |---|---|---|
 | `auth.User` (e-mail, display name, hash) | `profile` (no hash) | `AccountService.DeleteAccountAsync` |
-| `auth.UserRole`, `UserClaim`, `UserLogin`, `UserToken` | not exported (no personal content) | cascade from `auth.User` |
+| `auth.UserRole`, `UserClaim`, `UserLogin`, `UserToken` (holds the TOTP secret) | not exported (secret); `accountSecurity.twoStepVerification` says whether it is on | cascade from `auth.User` |
 | `auth.RefreshToken` | not exported (hashes) | `DeleteAccountAsync`, cascade |
+| `auth.AccountToken` (e-mail links and recovery codes: purpose, hash, pending new address, timestamps; ADR 0039) | `accountSecurity.accountTokens` (no hashes) | `DeleteAccountAsync`, cascade; expired rows of an account are removed when it asks for the next e-mail |
+| `auth.AdminAudit` (operator actions on the account: action, operating-system user, time) | `accountSecurity.adminActions` (action and time) | `DeleteAccountAsync`, cascade |
 | `bp.UserSettings`, `bp.ThresholdProfile` | `settings` | `UserDataEraser` (threshold rows cascade) |
 | `bp.MeasurementDay`, `bp.Session`, `bp.Reading` | `readings` | `UserDataEraser` (days cascade) |
 | `bp.ReadingRevision` | `readingRevisions` | `UserDataEraser` |
 | `bp.Alert` | `alerts` | `UserDataEraser` |
 | `bp.ReminderSent` (user id, local date, slot, due and created instants: the idempotency key of a slot reminder) | `reminders` | `UserDataEraser` |
 | `bp.ReportSagaState` (report id, range, status, timestamps, failure code; storage keys) | `reports` | `UserDataEraser` (any state; later messages of a running saga are discarded, ADR 0022) |
-| `bp.OutboxMessage` (undelivered `AlertRaised` / `SlotReminderDue` / `RunMlAnalysis` / report saga messages: ids, user id, dates, storage keys) | not exported (transient copy of ids already in `alerts` / `reports`; delivered rows are deleted within seconds) | `UserDataEraser` (body contains the user id) |
+| `bp.OutboxMessage` (undelivered `AccountEmailRequested` / `AlertRaised` / `SlotReminderDue` / `RunMlAnalysis` / report saga messages: ids, user id, dates, storage keys) | not exported (transient copy of ids already in `alerts` / `reports`; delivered rows are deleted within seconds) | `UserDataEraser` (body contains the user id) |
 | Report files (rendered PDF; the data snapshot exists only between the collect and render steps) | not exported (derived from the readings and alerts already in the export; the `reports` section lists each report) | `UserDataEraser` through `IReportStorage.DeleteAllForUserAsync` (whole `{root}/{userId}` folder, before the database rows; ADR 0023) |
 
 Not per-user: `bp.TimeZoneMap` (IANA to Windows zone names, ADR 0024), `auth.Role` (shared Admin role), `__EFMigrationsHistory`, `bp.OutboxState` and `bp.InboxState` (ids and timestamps only, no body), `quartz.QRTZ_LOCKS`/`QRTZ_SCHEDULER_STATE`.

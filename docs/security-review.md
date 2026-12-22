@@ -30,7 +30,11 @@ the "Rate limit" column lists what applies on top of it.
 | `GET`, `PUT /api/settings` | user | keyed by the caller's id; an e-mail change needs the password | `PUT`: writes |
 | `GET /api/me/export` | user | every statement in `UserDataExporter.cs` | 5 per 10 min/user |
 | `DELETE /api/me` | user + password | caller's id | auth, 10/min/address |
-| `POST /api/auth/register`, `login`, `refresh`, `logout` | anonymous | `refresh` and `logout`: cookie plus `X-BP-CSRF` header | auth |
+| `POST /api/auth/register`, `login`, `refresh`, `logout` | anonymous | `refresh` and `logout`: cookie plus `X-BP-CSRF` header; `register` only with `Registration:Enabled` | auth |
+| `POST /api/auth/confirm-email`, `reset-password` | anonymous | single-use token from the e-mail (confirm also needs the password) | auth |
+| `POST /api/auth/resend-confirmation`, `forgot-password` | anonymous | same answer for any address; 5 mails per account and hour | auth |
+| `GET /api/auth/config` | anonymous | returns one flag | none |
+| `GET /api/me/mfa`, `POST /api/me/mfa/*` | signed in | own account only; setup and disable need the password | auth (POST), reads (GET) |
 | `POST /api/admin/queues/{queue}/replay` | role `Admin` | queue allowlist | 5/min/admin |
 | `POST /api/dev/seed` | user, Development only | configured development user only | writes |
 | `/api/dev/*` outside Development | anonymous | always 404 | – |

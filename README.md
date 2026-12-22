@@ -68,7 +68,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 docker compose -f deploy/docker-compose.yml ps
 ```
 
-When every service is `healthy`, open <http://localhost> (set `WEB_PORT` in `deploy/.env` if port 80 is taken), register an account and add a measurement. E-mails the Worker sends appear in Mailpit at <http://127.0.0.1:8025>; traces and metrics in the Aspire Dashboard at <http://127.0.0.1:18888>. For demo data, host-side development and operations, see [docs/deployment.md](docs/deployment.md).
+When every service is `healthy`, open <http://localhost> (set `WEB_PORT` in `deploy/.env` if port 80 is taken), register an account (set `REGISTRATION_ENABLED=true` in `deploy/.env` first), confirm it through the e-mail in Mailpit and add a measurement. E-mails the Worker sends appear in Mailpit at <http://127.0.0.1:8025>; traces and metrics in the Aspire Dashboard at <http://127.0.0.1:18888>. For demo data, host-side development and operations, see [docs/deployment.md](docs/deployment.md).
 
 Without Docker: .NET 10 SDK and Node 22+ are enough to build (`dotnet build -c Release`, `cd web; npm ci; npm run build`).
 
@@ -129,9 +129,11 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0033](docs/adr/0033-messaging-test-strategy.md) | Messaging test strategy |
 | [0034](docs/adr/0034-coverage-gate.md) | Coverage gate on merged reports |
 | [0035](docs/adr/0035-session-lock-and-email-change.md) | One lock per user for refresh tokens; e-mail change ends other sessions |
+| [0039](docs/adr/0039-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
 | [0036](docs/adr/0036-critical-detector-needs-no-data.md) | The critical-threshold detector runs on an empty window |
 | [0037](docs/adr/0037-read-limits-and-placeholder-key.md) | Limits for reads and the export; the example signing key is refused |
 | [0038](docs/adr/0038-retention.md) | Retention of report files and reminder keys |
+| [0039](docs/adr/0039-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
 
 ## Testing and coverage
 

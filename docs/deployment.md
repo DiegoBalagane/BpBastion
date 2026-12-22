@@ -22,6 +22,17 @@ The first start builds three images and applies the database migrations (the Api
 | `mailpit` | catches every e-mail the Worker sends | `http://127.0.0.1:${MAILPIT_UI_PORT:-8025}` |
 | `aspire-dashboard` | traces, metrics, logs | `http://127.0.0.1:${ASPIRE_UI_PORT:-18888}` |
 
+## Accounts (ADR 0039)
+
+- Open registration is **off**. Set `REGISTRATION_ENABLED=true` in `deploy/.env` to let people create accounts; new accounts must confirm their address (the mail lands in Mailpit locally). Set `PUBLIC_BASE_URL` to the address people use, it is the base of the links.
+- Operator commands, run on the server:
+
+```powershell
+docker compose -f deploy/docker-compose.yml exec api dotnet BpBastion.Api.dll admin grant --email someone@example.com
+```
+
+`revoke` takes the role away, `reset-mfa` turns two-step verification off for somebody who lost both the authenticator and the recovery codes. An administrator has the role only in a session that passed two-step verification.
+
 ## Demo data
 
 Production mode has no seed endpoint. For a demo on your own machine set `BP_ENVIRONMENT=Development` in `deploy/.env`, recreate the stack (`up -d`), register in the UI, then, with the bearer token of your account:
