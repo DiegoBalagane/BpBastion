@@ -2,7 +2,7 @@
 # BP Bastion Api. Build context: repository root.
 #   docker build -f deploy/docker/api.Dockerfile -t bpbastion/api:local .
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.400-noble AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble AS build
 ARG TARGETARCH
 WORKDIR /src
 
