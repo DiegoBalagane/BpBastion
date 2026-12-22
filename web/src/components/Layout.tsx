@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation, useMatches } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useMatches } from 'react-router';
 import { authConfigQuery } from '../api/queries';
 import { useAuth } from '../auth/AuthContext';
 import { pl } from '../i18n/pl';
+import { privacyPl } from '../i18n/privacy';
 import { AnnouncerProvider } from './Announcer';
 import { Button } from './Button';
 import { Notice } from './Notice';
@@ -98,7 +99,9 @@ export function Layout() {
           <Outlet />
         </main>
         <footer className={styles.footer} aria-label={pl.a11y.footer}>
-          <p className={styles.disclaimer}>{pl.disclaimer}</p>
+          <p className={styles.disclaimer}>
+            {pl.disclaimer} <Link to="/polityka-prywatnosci">{privacyPl.link}</Link>
+          </p>
         </footer>
       </div>
     </AnnouncerProvider>

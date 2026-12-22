@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { Skeleton } from '../../components/Skeleton';
 import { pl } from '../../i18n/pl';
+import { ConsentSection } from './ConsentSection';
 import { DataSection } from './DataSection';
 import { MfaSection } from './MfaSection';
 import { SettingsForm } from './SettingsForm';
@@ -29,6 +30,7 @@ export default function SettingsPage() {
         <>
           <SettingsForm settings={settings.data} />
           <MfaSection />
+          <ConsentSection />
           <DataSection />
         </>
       )}

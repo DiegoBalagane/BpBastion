@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetHealthConsent"];
+        put?: never;
+        post: operations["GrantHealthConsent"];
+        delete: operations["WithdrawHealthConsent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/mfa": {
         parameters: {
             query?: never;
@@ -658,6 +674,16 @@ export interface components {
         EmailRequest: {
             email: string;
         };
+        GrantConsentRequest: {
+            version: string;
+        };
+        HealthConsentStatus: {
+            currentVersion: string;
+            granted: boolean;
+            grantedVersion: null | string;
+            /** Format: date-time */
+            grantedAt: null | string;
+        };
         HistoryView: {
             /** Format: date */
             from: string;
@@ -806,6 +832,7 @@ export interface components {
             email: string;
             displayName: string;
             password: string;
+            healthConsentVersion?: null | string;
         };
         ReportAcceptedResponse: {
             /** Format: uuid */
@@ -1931,6 +1958,75 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    GetHealthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthConsentStatus"];
+                };
+            };
+        };
+    };
+    GrantHealthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    WithdrawHealthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { consentPl } from '../src/i18n/privacy';
 import { pl } from '../src/i18n/pl';
 import { accountLink, messagesTo, normalize, pdfText, throwawayUser } from './support';
 
@@ -33,6 +34,7 @@ test('register, critical reading, alert, e-mail, report, PDF', async ({ page }) 
   await page.getByLabel(pl.auth.displayName).fill(user.displayName);
   await page.getByLabel(pl.auth.email).fill(user.email);
   await page.getByLabel(pl.auth.password, { exact: true }).fill(user.password);
+  await page.getByRole('checkbox', { name: consentPl.checkbox }).check();
   await page.getByRole('button', { name: pl.auth.submitRegister }).click();
   await expect(page.getByText(pl.auth.registered)).toBeVisible();
 

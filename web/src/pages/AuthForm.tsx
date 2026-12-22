@@ -9,6 +9,9 @@ import { startSession } from '../auth/session';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
+import { ConsentCheckbox } from '../features/consent/ConsentCheckbox';
+import { consentPl } from '../i18n/privacy';
+import { CONSENT_VERSION } from '../lib/consent';
 import { pl } from '../i18n/pl';
 import { formText } from './formText';
 import styles from './Pages.module.css';
@@ -20,6 +23,7 @@ interface FieldErrors {
   password?: string;
   displayName?: string;
   mfaCode?: string;
+  consent?: string;
 }
 
 /** Shared login/register form: client-side required checks, server problems mapped to friendly Polish text. */
@@ -34,6 +38,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [needsCode, setNeedsCode] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const [consented, setConsented] = useState(false);
   // Only a definite "false" closes registration: a failed lookup leaves the server to decide.
   const closed = useQuery(authConfigQuery()).data?.registrationEnabled === false;
 
@@ -54,6 +59,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!email) next.email = t.required;
     if (!password) next.password = t.required;
     if (isRegister && !displayName) next.displayName = t.required;
+    if (isRegister && !consented) next.consent = consentPl.required;
     if (needsCode && !mfaCode) next.mfaCode = t.required;
     setErrors(next);
     setFormError(null);
@@ -65,7 +71,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setBusy(true);
     try {
       if (isRegister) {
-        const reg = await api.POST('/api/auth/register', { body: { email, displayName, password } });
+        const reg = await api.POST('/api/auth/register', {
+          body: { email, displayName, password, healthConsentVersion: CONSENT_VERSION },
+        });
         if (reg.error !== undefined) throw toApiError(reg.error, reg.response);
         setRegistered(true);
         return;
@@ -137,6 +145,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 maxLength={32}
                 error={errors.mfaCode}
               />
+            ) : null}
+            {isRegister ? (
+              <ConsentCheckbox checked={consented} onChange={setConsented} error={errors.consent} />
             ) : null}
             <Button type="submit" block disabled={busy}>
               {busy ? t.submitting : isRegister ? t.submitRegister : t.submitLogin}
