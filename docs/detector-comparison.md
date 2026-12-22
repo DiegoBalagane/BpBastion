@@ -92,7 +92,7 @@ Example, `level-shift` (full response):
 
 ## Reproduce
 
-Infrastructure and processes as in "How to run" of S06b in `CLAUDE.md` (SQL Server, RabbitMQ, Mailpit, the Api and
+Infrastructure and processes as in "How to run" of S06b in `docs/progress-log.md` (SQL Server, RabbitMQ, Mailpit, the Api and
 the Worker, both in Development). The Api needs a higher limit for the ML run endpoint, because seven runs exceed the
 default 3 per 10 minutes:
 

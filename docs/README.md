@@ -13,6 +13,7 @@
 | [operations.md](operations.md) | Runbook: deployment, rollback, backups, restore, alerts |
 | [seeding.md](seeding.md) | Synthetic data scenarios |
 | [detector-comparison.md](detector-comparison.md) | How the detectors behave on the scenarios |
+| [progress-log.md](progress-log.md) | What each session delivered, open issues, how to run |
 | [adr/](adr/) | Decision records; the index is in the [README](../README.md#architecture-decision-records) |
 
 The frontend has its own [README](../web/README.md) and [design brief](../web/DESIGN.md). The SQL reference checks are described in
