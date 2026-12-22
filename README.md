@@ -132,6 +132,7 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0036](docs/adr/0036-critical-detector-needs-no-data.md) | The critical-threshold detector runs on an empty window |
 | [0037](docs/adr/0037-read-limits-and-placeholder-key.md) | Limits for reads and the export; the example signing key is refused |
 | [0038](docs/adr/0038-retention.md) | Retention of report files and reminder keys |
+| [0039](docs/adr/0039-hosting.md) | Hosting: on-demand demo now, a small EU VPS when a budget exists |
 
 ## Testing and coverage
 

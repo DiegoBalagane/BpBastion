@@ -252,3 +252,10 @@ Every session ends with:
 - **Verified:** `dotnet build -c Release` 0 warnings. **Tests were written and compile but were NOT run (owner: S21).** Smoke on throwaway SQL Server and RabbitMQ: placeholder key stops a Production Api; 4 parallel refreshes gave one 200 and the winner's token was rejected afterwards (4 rounds); e-mail change: other session 401, own 200; critical alert superseded after delete; sixth export 429 and reads over the limit 429; retention deleted exactly the 91-day report and the 31-day reminder.
 - **Open issues:** login does not take the session lock (ADR 0035); Warning/Info alerts of other detectors still survive when removals leave too little data; rate limits are per process; the coverage figures in README predate S14. Dependabot PRs are open and unmerged.
 - **How to run:** unchanged; a `deploy/.env` that still holds the example `JWT_SIGNING_KEY` needs a real one.
+
+### 2026-12-22 – S15b hosting decision
+
+- **Exists:** ADR 0039 (0036 was already taken), based on `docs/hosting-research.md`. Documents only: no code change, tests and build not run.
+- **Decisions:** the owner needs public access, has no 24/7 computer, and accepts 0 PLN without a card: **no free option meets that**. Chosen: a demo on demand from the everyday PC through Tailscale Funnel, synthetic data only, Mailpit, no backups, 0 PLN. Fallback, only after the owner agrees to pay: OVHcloud VPS-1/VPS-2 (about 26/44 PLN per month with a `.pl` domain), Brevo, encrypted backups to Backblaze B2.
+- **Open issues:** OVHcloud location, term and virtualisation, Brevo data location, the B2 EU region and the card question at Tailscale sign-up are unconfirmed; whether Funnel passes the client IP must be tested in S17; RAM with SQL Server Express is not measured. The S17 change list and the owner's own steps are at the end of the ADR.
+- **How to run:** unchanged.
