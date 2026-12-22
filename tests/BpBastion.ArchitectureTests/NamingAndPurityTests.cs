@@ -93,9 +93,15 @@ public class NamingAndPurityTests
     [Theory]
     [InlineData("Domain")]
     [InlineData("Application")]
-    public void NoAmbientClockCalls_InDomainOrApplication(string layer)
+    [InlineData("Infrastructure")]
+    public void NoAmbientClockCalls_InDomainApplicationOrInfrastructure(string layer)
     {
-        var assembly = layer == "Domain" ? DomainAsm : ApplicationAsm;
+        var assembly = layer switch
+        {
+            "Domain" => DomainAsm,
+            "Application" => ApplicationAsm,
+            _ => InfrastructureAsm,
+        };
 
         AmbientClockCalls(assembly).ShouldBeEmpty("use the injected TimeProvider instead of DateTime.Now / UtcNow");
     }

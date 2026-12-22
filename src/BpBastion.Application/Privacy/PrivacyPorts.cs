@@ -14,7 +14,7 @@ public interface IUserDataExporter
 }
 
 /// <summary>
-/// US-8 / GDPR art. 17: hard delete of all per-user rows outside the identity store, including the temporal
+/// US-8 / GDPR art. 17: hard delete of all per-user rows outside the identity store, including the revision
 /// history of readings. Must run inside the caller's transaction. Every per-user table must be covered.
 /// </summary>
 public interface IUserDataEraser

@@ -102,7 +102,7 @@ public sealed class MeasurementDay : AggregateRoot<MeasurementDayId>
         return reading.Id;
     }
 
-    /// <summary>BR-14: corrects a typo; history is kept by the temporal table.</summary>
+    /// <summary>BR-14: corrects a typo; the old values are kept as a revision (ADR 0017).</summary>
     public Result CorrectReading(ReadingId readingId, ReadingValues values)
     {
         ArgumentNullException.ThrowIfNull(values);

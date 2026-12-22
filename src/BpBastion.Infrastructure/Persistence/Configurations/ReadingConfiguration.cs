@@ -41,7 +41,7 @@ internal sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
         // Insertion order inside the session; assigned by BpDbContext on insert, never reused.
         builder.Property<int>(Ordinal).IsRequired();
 
-        // Denormalised owner (ADR 0017); lives on in the temporal history table.
+        // Denormalised owner (ADR 0017); lives on in the revision history (<c>bp.ReadingRevision</c>).
         builder.Property<BpBastion.Domain.Common.UserId>(OwnerUserId).HasConversion<UserIdConverter>().IsRequired();
 
         builder.ComplexProperty(r => r.Values, values =>

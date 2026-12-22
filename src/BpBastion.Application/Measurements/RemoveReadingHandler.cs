@@ -4,7 +4,7 @@ using BpBastion.Domain.Measurements;
 
 namespace BpBastion.Application.Measurements;
 
-/// <summary>BR-14: removes a reading; the previous version stays in the temporal history.</summary>
+/// <summary>BR-14: removes a reading; the old values stay in <c>bp.ReadingRevision</c> (ADR 0017).</summary>
 public sealed record RemoveReadingCommand(UserId UserId, ReadingId ReadingId);
 
 public sealed class RemoveReadingHandler(IMeasurementDayRepository days, IUnitOfWork unitOfWork)

@@ -13,10 +13,10 @@ namespace BpBastion.Infrastructure.Persistence;
 
 /// <summary>
 /// GDPR access/portability export (US-8): profile, settings, every reading, the revisions of corrected or removed
-/// readings (temporal history), and alerts. Each collection is read unbuffered and written as it arrives, so
+/// readings (<c>bp.ReadingRevision</c>), and alerts. Each collection is read unbuffered and written as it arrives, so
 /// memory stays flat however much history exists. Every query is filtered by the user id.
 /// </summary>
-internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory connections) : IUserDataExporter
+internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory connections, TimeProvider clock) : IUserDataExporter
 {
     private const int CommandTimeoutSeconds = 60;
     private const int FlushEvery = 500;
@@ -67,7 +67,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         ArgumentNullException.ThrowIfNull(writer);
 
         writer.WriteStartObject();
-        writer.WriteString("exportedAtUtc", DateTime.UtcNow);
+        writer.WriteString("exportedAtUtc", clock.GetUtcNow().UtcDateTime);
         writer.WriteNumber("formatVersion", 1);
 
         await WriteProfileAsync(userId, writer, cancellationToken);
@@ -214,7 +214,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteEndArray();
     }
 
-    /// <summary>Doctor report requests and their outcome (ADR 0022). Report files arrive in S07b.</summary>
+    /// <summary>Doctor report requests and their outcome (ADR 0022). The PDF files are derived data and not part of the export.</summary>
     private static async Task WriteReportsAsync(DbConnection connection, UserId userId, Utf8JsonWriter writer, CancellationToken ct)
     {
         writer.WriteStartArray("reports");

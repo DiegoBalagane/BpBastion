@@ -133,7 +133,7 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
     }
 
     /// <summary>
-    /// Copies the owning user onto every new reading (ADR 0017): the temporal history keeps it, so erasure and export
+    /// Copies the owning user onto every new reading (ADR 0017): the revision history keeps it, so erasure and export
     /// can find revisions of readings whose session or day no longer exists.
     /// </summary>
     private void StampReadingOwners()
