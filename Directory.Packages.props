@@ -24,7 +24,7 @@
     <PackageVersion Include="MassTransit.EntityFrameworkCore" Version="8.5.13" />
     <PackageVersion Include="MassTransit.Quartz" Version="8.5.13" />
     <!-- Quartz 3.x is the line MassTransit.Quartz 8.x is built against (Apache-2.0); 4.x is not compatible. -->
-    <PackageVersion Include="Quartz.Extensions.Hosting" Version="3.22.14" />
+    <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.10.0" />
     <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="3.22.14" />
     <!-- S06b: SMTP client (MailKit and its MimeKit dependency are MIT). -->
     <PackageVersion Include="MailKit" Version="5.1.1" />
