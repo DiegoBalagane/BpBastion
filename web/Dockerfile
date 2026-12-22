@@ -2,7 +2,7 @@
 # BP Bastion web: static SPA behind nginx (unprivileged), which also reverse-proxies /api to the Api.
 # Build context: web/.   docker build -t bpbastion/web:local web
 
-FROM node:24.15-alpine AS build
+FROM node:26.15-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
