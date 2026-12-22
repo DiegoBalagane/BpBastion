@@ -44,8 +44,11 @@ internal static class SettingsEndpoints
         UpdateSettingsRequest request,
         CurrentUser user,
         UpdateSettingsHandler handler,
+        HttpContext http,
         CancellationToken ct)
     {
+        // The session that asks for an e-mail change survives it; DevAuth has no session claim.
+        Guid? sessionId = Guid.TryParse(http.User.FindFirst(JwtTokenIssuer.SessionClaim)?.Value, out var sid) ? sid : null;
         var result = await handler.HandleAsync(
             new UpdateSettingsCommand(
                 user.Id,
@@ -57,7 +60,8 @@ internal static class SettingsEndpoints
                 request.ReminderOptOut,
                 request.DisplayName,
                 request.Email,
-                request.CurrentPassword),
+                request.CurrentPassword,
+                sessionId),
             ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
     }

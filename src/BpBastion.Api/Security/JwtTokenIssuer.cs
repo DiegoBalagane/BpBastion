@@ -6,15 +6,16 @@ using System.Security.Claims;
 
 namespace BpBastion.Api.Security;
 
-/// <summary>Signs short-lived HS256 access tokens. Claims: sub, jti, stamp (security stamp), role.</summary>
+/// <summary>Signs short-lived HS256 access tokens. Claims: sub, jti, stamp (security stamp), sid (session), role.</summary>
 internal sealed class JwtTokenIssuer(JwtOptions options, TimeProvider clock) : IAccessTokenIssuer
 {
     public const string StampClaim = "stamp";
+    public const string SessionClaim = "sid";
     public const string RoleClaim = "role";
 
     private readonly SymmetricSecurityKey _key = new(options.KeyBytes);
 
-    public (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp)
+    public (string Token, DateTimeOffset ExpiresAt) Issue(UserId userId, IReadOnlyCollection<string> roles, string securityStamp, Guid sessionId)
     {
         var now = clock.GetUtcNow();
         var expires = now.AddMinutes(options.AccessTokenMinutes);
@@ -23,6 +24,7 @@ internal sealed class JwtTokenIssuer(JwtOptions options, TimeProvider clock) : I
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new(StampClaim, securityStamp),
+            new(SessionClaim, sessionId.ToString()),
         };
         claims.AddRange(roles.Select(r => new Claim(RoleClaim, r)));
 

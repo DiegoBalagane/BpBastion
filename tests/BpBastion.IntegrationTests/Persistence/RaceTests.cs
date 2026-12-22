@@ -75,7 +75,7 @@ public sealed class RaceTests(BpFixture fixture)
     {
         var user = await TestUser.CreateAsync(fixture.Api);
 
-        // The lock changes nothing; it only makes both requests read the token as unused before either consumes it.
+        // The row lock changes nothing; it holds the first request at its update while the second waits for the session lock.
         var statuses = await RunAgainstAsync(
             "UPDATE auth.RefreshToken SET UsedAtUtc = UsedAtUtc WHERE UserId = @Id",
             new { user.Id },

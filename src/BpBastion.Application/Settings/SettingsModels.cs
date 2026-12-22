@@ -31,4 +31,5 @@ public sealed record UpdateSettingsCommand(
     bool ReminderOptOut,
     string DisplayName,
     string Email,
-    string? CurrentPassword);
+    string? CurrentPassword,
+    Guid? SessionId = null);

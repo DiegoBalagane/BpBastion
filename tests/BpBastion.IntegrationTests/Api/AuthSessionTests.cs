@@ -26,6 +26,59 @@ public sealed class AuthSessionTests(BpFixture fixture)
     }
 
     [Fact]
+    public async Task Refresh_OfOneTokenInParallel_LeavesNoUsableTokenBehind()
+    {
+        // Repeated, because a single round can pass by luck of the ordering.
+        for (var round = 0; round < 10; round++)
+        {
+            var user = await TestUser.CreateAsync(fixture.Api);
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => RefreshAsync(user.RefreshCookie)));
+            var winner = responses.Where(r => r.StatusCode == HttpStatusCode.OK).ToList().ShouldHaveSingleItem();
+            using var successor = await RefreshAsync(Http.RefreshCookieOf(winner));
+
+            await successor.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
+            Array.ForEach(responses, r => r.Dispose());
+        }
+    }
+
+    [Fact]
+    public async Task ChangingTheEmail_EndsTheOtherSessions_ButNotTheOneThatChangedIt()
+    {
+        var user = await TestUser.CreateAsync(fixture.Api);
+        using var anonymous = fixture.Api.CreateApiClient();
+        using var login = await anonymous.PostAsJsonAsync("/api/auth/login", new { email = user.Email, password = user.Password });
+        var otherSession = Http.RefreshCookieOf(login);
+
+        using var changed = await user.Client.PutAsJsonAsync("/api/settings", new
+        {
+            timeZoneId = "Europe/Warsaw",
+            morningSlotTime = "07:00:00",
+            eveningSlotTime = "20:00:00",
+            graceMinutes = 120,
+            thresholds = new
+            {
+                normalSystolicBelow = 130,
+                normalDiastolicBelow = 80,
+                elevatedSystolicFrom = 135,
+                elevatedDiastolicFrom = 85,
+                criticalSystolicFrom = 180,
+                criticalDiastolicFrom = 110,
+            },
+            reminderOptOut = false,
+            displayName = "Integration",
+            email = $"moved-{Guid.NewGuid():N}@example.test",
+            currentPassword = user.Password,
+        });
+        using var other = await RefreshAsync(otherSession);
+        using var own = await RefreshAsync(user.RefreshCookie);
+
+        changed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await other.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.invalid_refresh_token");
+        own.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Refresh_WithoutTheCsrfHeader_IsRejected_AndDoesNotConsumeTheToken()
     {
         var user = await TestUser.CreateAsync(fixture.Api);
