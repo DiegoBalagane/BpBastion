@@ -4,7 +4,8 @@ namespace BpBastion.Domain.Analysis;
 
 /// <summary>
 /// BR-7: a session with at least one reading at or above the critical thresholds raises a Critical alert
-/// (one per session, however many of its readings are critical). Needs a single reading (BR-9).
+/// (one per session, however many of its readings are critical). Needs no history: an empty window is a complete
+/// answer ("nothing is critical"), so the alert of a removed last reading is withdrawn (ADR 0036).
 /// </summary>
 public sealed class CriticalThresholdDetector : IAnomalyDetector
 {
@@ -12,16 +13,11 @@ public sealed class CriticalThresholdDetector : IAnomalyDetector
 
     public DetectorId Id => DetectorIdValue;
 
-    public MinimumData MinimumData { get; } = new(1, DataUnit.Readings);
+    public MinimumData MinimumData => MinimumData.None;
 
     public DetectionOutcome Detect(DetectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!MinimumData.IsMetBy(context))
-        {
-            return new DetectionOutcome.InsufficientData(MinimumData, MinimumData.AvailableIn(context));
-        }
-
         var anomalies = new List<Anomaly>();
         foreach (var session in context.Sessions)
         {

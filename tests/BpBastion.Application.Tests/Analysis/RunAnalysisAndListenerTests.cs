@@ -77,14 +77,27 @@ public class RunAnalysisAndListenerTests
     [Fact]
     public async Task Run_WithoutEnoughData_DoesNotReportTheSkippedDetectorAsEvaluated_BR9()
     {
-        var (handler, _) = Build();
+        var service = new AnalysisService(
+            new SpyHistory([]), [new ElevatedStreakDetector(_options.ElevatedStreak)], _options, _clock);
+        var handler = new RunAnalysisHandler(service, _alerts, _options, _clock);
 
         var summary = await handler.HandleAsync(TestUsers.Owner, Day, Day, CancellationToken.None);
 
         summary.Findings.ShouldBe(0);
-        // critical-threshold needs one reading: with none it is skipped, so it must not be reported as evaluated.
+        // elevated-streak needs three sessions: with none it is skipped, so it must not be reported as evaluated.
         summary.SkippedDetectors.ShouldBe(1);
         _alerts.Reconciliations.ShouldHaveSingleItem().Evaluated.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Run_AfterTheLastReadingIsGone_StillEvaluatesTheCriticalDetector()
+    {
+        var (handler, _) = Build();
+
+        var summary = await handler.HandleAsync(TestUsers.Owner, Day, Day, CancellationToken.None);
+
+        summary.SkippedDetectors.ShouldBe(0);
+        _alerts.Reconciliations.ShouldHaveSingleItem().Evaluated.ShouldBe([CriticalThresholdDetector.DetectorIdValue]);
     }
 
     [Fact]
