@@ -24,6 +24,7 @@ export default defineConfig({
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/api/schema.d.ts', 'src/main.tsx'],
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
+      thresholds: { lines: 85, branches: 75 },
     },
   },
 });
