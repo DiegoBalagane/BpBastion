@@ -1,6 +1,12 @@
 # Running BP Bastion
 
-Decisions behind this layout: [ADR 0029](adr/0029-container-packaging-and-ci.md).
+Decisions behind this layout: [ADR 0029](adr/0029-container-packaging-and-ci.md) (local stack), [ADR 0039](adr/0039-hosting.md) (hosting), [ADR 0041](adr/0041-production-stack.md) (production and demo).
+
+| Stack | File(s) | For |
+|---|---|---|
+| Local | `docker-compose.yml` | development on your machine; loopback only |
+| Demo | `docker-compose.prod.yml` + `docker-compose.demo.yml`, via `demo.ps1` | public demo on demand, synthetic data |
+| Production | `docker-compose.prod.yml` | a server with its own domain |
 
 ## One command
 
@@ -59,4 +65,67 @@ The override publishes SQL Server (1433), AMQP (5672), SMTP (1025) and OTLP (431
 - Logs: `docker compose -f deploy/docker-compose.yml logs -f api worker`.
 - Rotating `JWT_SIGNING_KEY` signs every user out. Changing `MSSQL_SA_PASSWORD` after the first start does not change the password inside an existing `mssql-data` volume.
 - Real SMTP: set `Notifications__Smtp__*` on the `worker` service in an override file and give it a network with a route out. Credentials require `StartTls` or `SslOnConnect`.
-- Not covered: TLS, backups, a least-privilege database login, deploy-time migrations. See ADR 0029, "Consequences".
+- The local stack uses `sa`, migrates on start and has no TLS. Do not expose it; use one of the two stacks below.
+
+## Public demo (Tailscale Funnel)
+
+Synthetic data only. Real readings, yours included, never go into a published stack.
+
+Once, by the owner:
+
+1. Create a Tailscale account (stop if it asks for a card), install the client, give the machine a neutral name (certificate names are public), enable MagicDNS, HTTPS certificates and Funnel.
+2. Copy `deploy/.env.example` to `deploy/.env.demo` (gitignored). Use new values for every password and key, and set `PUBLIC_HOST=<machine>.<tailnet>.ts.net`. Keep them in a password manager.
+
+Each time (PowerShell 7):
+
+```powershell
+./deploy/demo.ps1 start
+```
+
+```powershell
+./deploy/demo.ps1 stop
+```
+
+`start` closes the tunnel, deletes the old demo volumes, prepares three confirmed accounts with generated data while the stack is private and in Development, switches to Production, checks that the seed endpoint is gone, registration is closed and the demo notice is on, and only then runs `tailscale funnel`. It prints the password once. `-NoPublish` does everything except the tunnel. `stop` closes the tunnel and deletes the stack with its data. Both reset **all** Funnel and Serve settings of the machine.
+
+- Keep the PC awake, and say next to the published link that this is a demo that is often off.
+- All visitors share the prepared accounts and can change their data. Recreate the demo to reset it.
+- Mail goes to Mailpit (<http://127.0.0.1:8026>), so visitors cannot make the app write to anybody.
+- **Check on the first real run:** open the site from a phone on mobile data, then `docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.demo.yml --env-file deploy/.env.demo logs web`. The first column must be the phone's public address. If every line shows a `172.29.41.x` address, set `DEMO_TUNNEL_PEER` to it; if Funnel sends no address, all visitors share one login rate limit.
+
+## Production
+
+Needs: an x86-64 Linux host with Docker, 4 GB RAM or more, a domain whose A record points at it, only ports 80, 443 and SSH open, and an SMTP account with SPF, DKIM and DMARC set up for the sender domain.
+
+1. Copy `deploy/.env.example` to `deploy/.env` on the server (`chmod 600`), replace every placeholder in both sections. The file never goes into git or a chat.
+2. Start:
+
+```powershell
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build --wait
+```
+
+What happens: SQL Server Express starts, `db-init` creates the database and the logins `bp_migrator` (owner of this database) and `bp_app` (read, write, execute; no schema changes), `migrate` applies the migrations and exits, then Api, Worker, web and Caddy start. Caddy gets the certificate and sends HSTS. There is no Mailpit, no seed endpoint and no dashboard; logs are in `docker compose ... logs` (rotated, 5 x 10 MB per service).
+
+- **Update:** stop the applications first, so that nothing runs against a schema that is being changed: `... stop api worker`, then the `up` command above. It runs `db-init` and `migrate` again.
+- **Prebuilt images:** build and push elsewhere, set `BP_IMAGE_PREFIX` and `BP_IMAGE_TAG`, run `pull` and then `up -d --wait --no-build`.
+- **First administrator:** register (set `REGISTRATION_ENABLED=true` for that moment), confirm the address, run `... exec api dotnet BpBastion.Api.dll admin grant --email ...`, enable two-step verification.
+- **Changing a database password:** edit `.env` and run `up` again. `MSSQL_SA_PASSWORD` is the exception: it is set on the first start only.
+- **RabbitMQ** has no published management UI; use `... exec rabbitmq rabbitmqctl list_queues`.
+
+### SQL Server Express
+
+| Limit | For this project |
+|---|---|
+| 10 GB per database | A reading is well under 1 KB with its indexes; five years of one user are about 7,300 readings. Check `sp_spaceused` yearly |
+| about 1.4 GB buffer pool, 4 cores | Enough at this size |
+| Indexed views are used only with `NOEXPAND` | Every query on `bp.vw_SessionTotals` already has it (ADR 0013) |
+| No SQL Server Agent | Not used; jobs run in Quartz |
+| No compressed or encrypted backups | Encrypt outside the server (ADR 0039) |
+
+### Memory
+
+Limits: SQL Server 2 GB (engine 1.5 GB), Worker 768 MB, Api 512 MB, RabbitMQ 512 MB, web and Caddy 128 MB. Measured on the production stack shortly after one user's flow, not under load: SQL Server 670 MB, Worker 200 MB, RabbitMQ 160 MB, Api 140 MB, web and Caddy 30 MB together, about **1.2 GB** in all.
+
+### Not covered yet
+
+Backups and a restore test, uptime monitoring, a privacy notice and processor agreements (ADR 0039, items 10 and 12). **Do not put real people's data on a server before these exist.**

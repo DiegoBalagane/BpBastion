@@ -135,6 +135,7 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0038](docs/adr/0038-retention.md) | Retention of report files and reminder keys |
 | [0039](docs/adr/0039-hosting.md) | Hosting: on-demand demo now, a small EU VPS when a budget exists |
 | [0040](docs/adr/0040-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
+| [0041](docs/adr/0041-production-stack.md) | Production and demo stacks: TLS edge, least-privilege SQL logins, Express, pinned images |
 
 ## Testing and coverage
 
