@@ -1,5 +1,7 @@
 # 0033 – Messaging test strategy
 
+- Status: accepted (S13c)
+
 ## What
 
 `tests/BpBastion.MessagingTests` covers consumers, the report saga, the reminder job, the report PDF and log safety.

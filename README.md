@@ -42,7 +42,7 @@ flowchart LR
     Worker -.->|OTLP| Dash
 ```
 
-Domain ← Application ← Infrastructure / Api / Worker; `Contracts` holds the message types. Decisions are recorded as ADRs (index below). Messaging details: [docs/messaging.md](docs/messaging.md); observability: [docs/observability.md](docs/observability.md).
+Domain ← Application ← Infrastructure / Api / Worker; `Contracts` holds the message types. Decisions are recorded as ADRs (index below); all other documents are listed in [docs/README.md](docs/README.md). Messaging details: [docs/messaging.md](docs/messaging.md); observability: [docs/observability.md](docs/observability.md).
 
 ## Tech stack
 
@@ -123,19 +123,45 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0027](docs/adr/0027-alerts-reports-settings-ui.md) | Alerts, Reports and Settings views |
 | [0028](docs/adr/0028-observability.md) | OpenTelemetry, Serilog with redaction, health checks |
 | [0029](docs/adr/0029-container-packaging-and-ci.md) | Container packaging, compose topology, CI gates |
+| [0030](docs/adr/0030-core-test-strategy.md) | Core test strategy |
+| [0031](docs/adr/0031-frontend-test-strategy.md) | Frontend test strategy |
+| [0032](docs/adr/0032-integration-test-strategy.md) | Integration test strategy |
+| [0033](docs/adr/0033-messaging-test-strategy.md) | Messaging test strategy |
+| [0034](docs/adr/0034-coverage-gate.md) | Coverage gate on merged reports |
 
 ## Testing and coverage
 
 `dotnet test` runs the .NET suites (Docker is needed for SQL Server, RabbitMQ and Mailpit containers): domain rules, application handlers, detectors on deterministic seed scenarios, architecture rules and message-contract snapshots, T-SQL and HTTP integration tests (ADR 0032), and messaging tests for consumers, the report saga, the reminder job, the report PDF and log safety (ADR 0033). The frontend suites run with `npm test` and `npm run e2e` in `web/` (ADR 0031).
 
-Line coverage: Domain 98 %, Application 85 %, Worker 99 %, Contracts 100 %, messaging infrastructure 83 %, web 83 %.
+Line coverage on 2026-12-22, merged over all six .NET suites (721 tests) and measured separately for the web app (137 tests):
+
+| Project | Lines covered | Line coverage |
+|---|---|---|
+| Domain | 857 / 868 | 98.7 % |
+| Application | 1037 / 1067 | 97.2 % |
+| Contracts | 32 / 32 | 100.0 % |
+| Infrastructure | 2825 / 3090 | 91.4 % |
+| Api | 680 / 726 | 93.7 % |
+| Worker | 121 / 122 | 99.2 % |
+| **Backend total** | 5552 / 5905 | **94.0 %** |
+| **web** | – | **88.7 %** (branches 80.3 %) |
+
+EF migrations, generated code, `Program.cs` wiring and the generated OpenAPI types are not counted. CI fails below 85 % overall, 90 % for Domain, and 85 % of lines or 75 % of branches for the web app ([ADR 0034](docs/adr/0034-coverage-gate.md)). To reproduce the backend table:
+
+```powershell
+dotnet test -c Release --collect "XPlat Code Coverage" --results-directory coverage    # start with an empty folder
+node tools/coverage-gate/merge.mjs coverage
+```
+
+Which test covers which requirement is listed in [docs/traceability.md](docs/traceability.md).
 
 ## CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main`, every pull request and weekly:
 
-- **backend:** restore, build with warnings as errors, `dotnet test`, and a vulnerable-package check that **fails** on any known vulnerability (direct or transitive);
-- **frontend:** `npm ci`, lint, type check, build, `npm test`, `npm audit --omit=dev` (fails on high/critical, lower severities are warnings);
+- **backend:** restore, build with warnings as errors, `dotnet test` with the coverage gate, and a vulnerable-package check that **fails** on any known vulnerability (direct or transitive);
+- **frontend:** `npm ci`, lint, type check, build, tests with coverage thresholds, `npm audit --omit=dev` (fails on high/critical, lower severities are warnings);
+- **e2e:** the Playwright scenario against the whole compose stack (not on pull requests);
 - **secrets:** gitleaks over the full history;
 - **images:** the three Docker images are built, not pushed;
 - **stack:** the compose stack starts from `deploy/.env.example`, waits for every healthcheck and answers through the front door.

@@ -1,5 +1,7 @@
 # 0032 – Integration test strategy
 
+- Status: accepted (S13b)
+
 ## What
 
 `tests/BpBastion.IntegrationTests` runs the real schema, T-SQL objects and HTTP pipeline against SQL Server.

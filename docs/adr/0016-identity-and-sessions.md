@@ -4,7 +4,7 @@
 Accepted (S10a).
 
 ## Decision
-- ASP.NET Core Identity (EF stores, schema `auth`, Guid keys) in `BpDbContext`; the e-mail is the login name. Roles: `Admin` is seeded with a fixed id; policy `Admin` requires the role (no endpoint uses it yet; S06b DLQ replay will). Granting the role is an operator action on the database.
+- ASP.NET Core Identity (EF stores, schema `auth`, Guid keys) in `BpDbContext`; the e-mail is the login name. Roles: `Admin` is seeded with a fixed id; policy `Admin` requires the role (used by the dead-letter replay endpoint, ADR 0021). Granting the role is an operator action on the database.
 - Access token: HS256 JWT, 10 minutes (`Jwt:AccessTokenMinutes`), claims `sub`, `jti`, `stamp`, `role`. Issuer, audience and signing key come from configuration; the host refuses to start outside Development without a key of at least 32 bytes. In Development a missing key becomes a random per-process key, so no secret is ever committed. Each request checks the `stamp` claim and lockout against the account row (one PK lookup), so deletion, lockout and e-mail change take effect immediately.
 - Refresh token: 256-bit random value in an HttpOnly, Secure, SameSite=Strict cookie scoped to `/api/auth`; only its SHA-256 is stored. Every refresh rotates it inside a family; a token that was already used (or that loses the atomic `UsedAtUtc IS NULL` update) revokes the whole family. Lifetime 7 days per token, 30 days per family (`Auth:*`). `refresh` and `logout` also require the header `X-BP-CSRF: 1`. CORS allows credentials only for the explicit origins.
 - Passwords: PBKDF2 (Identity v3, 210 000 iterations), 12–128 characters, at least 5 distinct, not the e-mail; no composition rules (NIST 800-63B). Lockout after 5 failures for 15 minutes.
