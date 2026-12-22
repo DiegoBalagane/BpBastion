@@ -3,6 +3,7 @@
 | Document | What it answers |
 |---|---|
 | [deployment.md](deployment.md) | How to run the stack, demo data, host-side development, operations |
+| [hosting-research.md](hosting-research.md) | Free and cheapest ways to host the stack (research, 2026-12-22) |
 | [traceability.md](traceability.md) | Which code and which test stand behind every BR and NFR |
 | [security-review.md](security-review.md) | Access and ownership check of every endpoint, queries per path, security checklist |
 | [privacy.md](privacy.md) | What personal data is stored where, export and erasure |
