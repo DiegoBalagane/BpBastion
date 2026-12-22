@@ -7,3 +7,4 @@ Dockerfile text eol=lf
 *.yml text eol=lf
 .dockerignore text eol=lf
 Caddyfile text eol=lf
+deploy/ops/* text eol=lf

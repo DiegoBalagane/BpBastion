@@ -1,0 +1,16 @@
+# Copy to /etc/bpbastion/rclone.conf (chmod 600) and fill in. Never commit the copy.
+# Both crypt passwords go into a password manager: without them the backups cannot be read by anyone.
+# Generate the obscured values with:  docker run --rm -it rclone/rclone:1.76.1 obscure '<password>'
+
+[b2]
+type = b2
+account = <B2 application key id, limited to the one bucket>
+key = <B2 application key>
+
+[bpcrypt]
+type = crypt
+remote = b2:<bucket>/bpbastion
+password = <obscured password>
+password2 = <obscured second password, the salt>
+filename_encryption = standard
+directory_name_encryption = true

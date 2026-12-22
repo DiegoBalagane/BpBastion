@@ -9,6 +9,7 @@
 | [privacy.md](privacy.md) | What personal data is stored where, export and erasure |
 | [messaging.md](messaging.md) | Queues, retries, dead letters and replay |
 | [observability.md](observability.md) | Traces, metrics, logs, health checks and drills |
+| [operations.md](operations.md) | Runbook: deployment, rollback, backups, restore, alerts |
 | [seeding.md](seeding.md) | Synthetic data scenarios |
 | [detector-comparison.md](detector-comparison.md) | How the detectors behave on the scenarios |
 | [adr/](adr/) | Decision records; the index is in the [README](../README.md#architecture-decision-records) |

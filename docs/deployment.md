@@ -126,6 +126,6 @@ What happens: SQL Server Express starts, `db-init` creates the database and the 
 
 Limits: SQL Server 2 GB (engine 1.5 GB), Worker 768 MB, Api 512 MB, RabbitMQ 512 MB, web and Caddy 128 MB. Measured on the production stack shortly after one user's flow, not under load: SQL Server 670 MB, Worker 200 MB, RabbitMQ 160 MB, Api 140 MB, web and Caddy 30 MB together, about **1.2 GB** in all.
 
-### Not covered yet
+### Operations
 
-Backups and a restore test, uptime monitoring, a privacy notice and processor agreements (ADR 0039, items 10 and 12). **Do not put real people's data on a server before these exist.**
+Deployment with rollback, encrypted backups, restore and alerts: [operations.md](operations.md) (ADR 0042). Still missing: the accounts behind them on a real server, a privacy notice and processor agreements (ADR 0039, item 12). **Do not put real people's data on a server before these exist.**
