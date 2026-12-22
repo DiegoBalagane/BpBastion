@@ -74,7 +74,13 @@ Synthetic data only. Real readings, yours included, never go into a published st
 Once, by the owner:
 
 1. Create a Tailscale account (stop if it asks for a card), install the client, give the machine a neutral name (certificate names are public), enable MagicDNS, HTTPS certificates and Funnel.
-2. Copy `deploy/.env.example` to `deploy/.env.demo` (gitignored). Use new values for every password and key, and set `PUBLIC_HOST=<machine>.<tailnet>.ts.net`. Keep them in a password manager.
+2. Create `deploy/.env.demo` (gitignored) with new random secrets; nothing is printed and an existing file is kept:
+
+```powershell
+./deploy/new-demo-env.ps1 -PublicHost <machine>.<tailnet>.ts.net
+```
+
+Add `-WebPort 8081` when port 8080 is taken (the tunnel forwards to that port).
 
 Each time (PowerShell 7):
 
