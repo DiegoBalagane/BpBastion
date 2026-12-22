@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <PackageVersion Include="Dapper" Version="2.1.100" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <!-- S10a: ASP.NET Core Identity EF stores and JWT bearer validation (both MIT). -->
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
@@ -26,7 +26,7 @@
     <PackageVersion Include="Quartz.Extensions.Hosting" Version="3.22.14" />
     <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="3.22.14" />
     <!-- S06b: SMTP client (MailKit and its MimeKit dependency are MIT). -->
-    <PackageVersion Include="MailKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
     <!-- S07b: PDF rendering. QuestPDF Community License v3 (individual / OSI-open-source use, free), see ADR 0023. -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <!-- S09a: ML.NET time-series transforms for the mlnet-spike / mlnet-changepoint detectors (MIT), see ADR 0025. -->
