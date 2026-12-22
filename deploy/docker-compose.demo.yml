@@ -1,0 +1,45 @@
+name: bpbastion-demo
+
+# Public demo behind Tailscale Funnel (ADR 0039, ADR 0041). Synthetic data only. Used on top of the production file and
+# driven by deploy/demo.ps1; do not publish it by hand.
+services:
+  caddy:
+    # Funnel terminates TLS, so Caddy stays off.
+    profiles: [not-in-demo]
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+    networks: [data, edge]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  api:
+    environment:
+      # "Development" only while demo.ps1 seeds the data, with the tunnel closed.
+      ASPNETCORE_ENVIRONMENT: ${BP_ENVIRONMENT:-Production}
+      Hosting__DemoNotice: "true"
+
+  worker:
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${BP_ENVIRONMENT:-Production}
+      Notifications__Smtp__Host: mailpit
+      Notifications__Smtp__Port: "1025"
+      Notifications__Smtp__Security: None
+      Notifications__Smtp__Username: ""
+      Notifications__Smtp__Password: ""
+      Notifications__Smtp__FromAddress: demo@bpbastion.local
+
+  web:
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    environment:
+      # The tunnel client runs on the host, so its requests arrive from the edge network's gateway.
+      TRUSTED_PROXY: ${DEMO_TUNNEL_PEER:-172.29.41.1}
+      HSTS_MAX_AGE: "31536000"
