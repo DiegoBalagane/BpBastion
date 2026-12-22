@@ -5,7 +5,7 @@ namespace BpBastion.Api;
 
 /// <summary>
 /// <c>dotnet BpBastion.Api.dll admin grant|revoke|reset-mfa --email someone@example.com</c>: operator actions run on
-/// the server with the Api's own configuration (ADR 0039). No web server and no HTTP surface.
+/// the server with the Api's own configuration (ADR 0040). No web server and no HTTP surface.
 /// </summary>
 internal static class AdminCli
 {

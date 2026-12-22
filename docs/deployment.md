@@ -22,7 +22,7 @@ The first start builds three images and applies the database migrations (the Api
 | `mailpit` | catches every e-mail the Worker sends | `http://127.0.0.1:${MAILPIT_UI_PORT:-8025}` |
 | `aspire-dashboard` | traces, metrics, logs | `http://127.0.0.1:${ASPIRE_UI_PORT:-18888}` |
 
-## Accounts (ADR 0039)
+## Accounts (ADR 0040)
 
 - Open registration is **off**. Set `REGISTRATION_ENABLED=true` in `deploy/.env` to let people create accounts; new accounts must confirm their address (the mail lands in Mailpit locally). Set `PUBLIC_BASE_URL` to the address people use, it is the base of the links.
 - Operator commands, run on the server:

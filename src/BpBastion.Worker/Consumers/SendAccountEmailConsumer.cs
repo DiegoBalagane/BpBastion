@@ -5,7 +5,7 @@ using MassTransit;
 
 namespace BpBastion.Worker.Consumers;
 
-/// <summary>Confirmation and password-reset e-mails (ADR 0039). Logs ids only; never the address or the token.</summary>
+/// <summary>Confirmation and password-reset e-mails (ADR 0040). Logs ids only; never the address or the token.</summary>
 public sealed partial class SendAccountEmailConsumer(SendAccountEmailHandler handler, ILogger<SendAccountEmailConsumer> logger)
     : IConsumer<AccountEmailRequested>
 {

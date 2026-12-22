@@ -15,7 +15,7 @@ public enum AdminCommandOutcome
 }
 
 /// <summary>
-/// Server-side operator actions (ADR 0039): reachable only from the command line on the server, never over HTTP.
+/// Server-side operator actions (ADR 0040): reachable only from the command line on the server, never over HTTP.
 /// Each one is audited in <c>auth.AdminAudit</c> and the log (ids only) and ends every session of the account.
 /// </summary>
 public sealed partial class AdminAccountCommands(

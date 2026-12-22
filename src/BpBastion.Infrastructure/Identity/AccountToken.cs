@@ -13,7 +13,7 @@ public enum AccountTokenPurpose : byte
 }
 
 /// <summary>
-/// A single-use secret of an account: an e-mailed link or an MFA recovery code (ADR 0039). Only the SHA-256 is stored.
+/// A single-use secret of an account: an e-mailed link or an MFA recovery code (ADR 0040). Only the SHA-256 is stored.
 /// A link row is written by the Api without a hash; the Worker generates the token when it sends the e-mail, so the
 /// token never passes through the broker.
 /// </summary>

@@ -25,7 +25,7 @@ public static class QueueNames
     /// <summary>Slot reminders (spec 5.4.C, ADR 0024).</summary>
     public const string Reminders = "reminders";
 
-    /// <summary>Confirmation and password-reset e-mails (ADR 0039).</summary>
+    /// <summary>Confirmation and password-reset e-mails (ADR 0040).</summary>
     public const string AccountEmail = "account-email";
 
     /// <summary>Suffix MassTransit gives the dead-letter queue of every receive endpoint.</summary>

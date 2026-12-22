@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BpBastion.Infrastructure.Identity;
 
-/// <summary>TOTP and recovery codes on top of ASP.NET Core Identity (ADR 0039). Never logs secrets or codes.</summary>
+/// <summary>TOTP and recovery codes on top of ASP.NET Core Identity (ADR 0040). Never logs secrets or codes.</summary>
 internal sealed class MfaService(
     UserManager<ApplicationUser> users,
     BpDbContext db,

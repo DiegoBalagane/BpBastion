@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace BpBastion.Infrastructure.Identity;
 
 /// <summary>
-/// ASP.NET Core Identity plus rotating refresh tokens (ADR 0016), e-mail links and the login second factor (ADR 0039). Never logs e-mails, passwords or tokens;
+/// ASP.NET Core Identity plus rotating refresh tokens (ADR 0016), e-mail links and the login second factor (ADR 0040). Never logs e-mails, passwords or tokens;
 /// log lines carry user and family ids only.
 /// </summary>
 internal sealed partial class AccountService(
@@ -620,7 +620,7 @@ internal sealed partial class AccountService(
         var secondFactor = mfaVerified && user.TwoFactorEnabled;
         var roles = await users.GetRolesAsync(user);
         var stamp = await users.GetSecurityStampAsync(user) ?? string.Empty;
-        // An administrator who has not passed a second factor signs in as an ordinary user (ADR 0039).
+        // An administrator who has not passed a second factor signs in as an ordinary user (ADR 0040).
         var (accessToken, accessExpiresAt) = tokenIssuer.Issue(
             new UserId(user.Id),
             [.. roles.Where(r => secondFactor || r != AccountRoles.Admin)],

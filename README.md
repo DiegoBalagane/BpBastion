@@ -129,11 +129,11 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0033](docs/adr/0033-messaging-test-strategy.md) | Messaging test strategy |
 | [0034](docs/adr/0034-coverage-gate.md) | Coverage gate on merged reports |
 | [0035](docs/adr/0035-session-lock-and-email-change.md) | One lock per user for refresh tokens; e-mail change ends other sessions |
-| [0039](docs/adr/0039-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
+| [0040](docs/adr/0040-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
 | [0036](docs/adr/0036-critical-detector-needs-no-data.md) | The critical-threshold detector runs on an empty window |
 | [0037](docs/adr/0037-read-limits-and-placeholder-key.md) | Limits for reads and the export; the example signing key is refused |
 | [0038](docs/adr/0038-retention.md) | Retention of report files and reminder keys |
-| [0039](docs/adr/0039-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
+| [0040](docs/adr/0040-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
 
 ## Testing and coverage
 

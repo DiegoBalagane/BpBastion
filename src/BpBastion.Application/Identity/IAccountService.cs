@@ -21,7 +21,7 @@ public interface IAccountService
 {
     /// <summary>
     /// Creates an unconfirmed account and e-mails a confirmation link. An already registered e-mail yields the same
-    /// success so that registration cannot be used to probe for accounts (ADR 0016, ADR 0039).
+    /// success so that registration cannot be used to probe for accounts (ADR 0016, ADR 0040).
     /// </summary>
     Task<Result> RegisterAsync(string email, string displayName, string password, CancellationToken cancellationToken);
 

@@ -105,7 +105,7 @@ services:
       Jwt__Issuer: bpbastion
       Jwt__Audience: bpbastion-api
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in deploy/.env (at least 32 bytes)}
-      # Open self-registration is off unless switched on (ADR 0039).
+      # Open self-registration is off unless switched on (ADR 0040).
       Registration__Enabled: ${REGISTRATION_ENABLED:-false}
     ports:
       - "127.0.0.1:${API_PORT:-5103}:8080"

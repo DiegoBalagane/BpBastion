@@ -20,7 +20,7 @@ namespace BpBastion.Infrastructure.Persistence.Migrations
                 defaultValue: false);
 
             // Accounts that exist already were created without a confirmation step and must not be locked out
-            // (ADR 0039). Data only; accounts registered from now on start unconfirmed.
+            // (ADR 0040). Data only; accounts registered from now on start unconfirmed.
             migrationBuilder.Sql("UPDATE auth.[User] SET EmailConfirmed = 1;");
 
             migrationBuilder.CreateTable(

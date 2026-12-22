@@ -25,7 +25,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Routing;
 
-// Operator commands (ADR 0039) run instead of the web server.
+// Operator commands (ADR 0040) run instead of the web server.
 if (args is [AdminCli.Verb, ..])
 {
     Environment.ExitCode = await AdminCli.RunAsync(args);

@@ -13,7 +13,7 @@ import styles from './Settings.module.css';
 
 const t = pl.mfa;
 
-/** Two-step verification (ADR 0039): set up, recovery codes, turn off. Secrets live in component state only. */
+/** Two-step verification (ADR 0040): set up, recovery codes, turn off. Secrets live in component state only. */
 export function MfaSection() {
   const status = useQuery(mfaStatusQuery());
   const queryClient = useQueryClient();

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BpBastion.IntegrationTests.Api;
 
-/// <summary>E-mail confirmation, password reset, two-step verification and operator commands (ADR 0039).</summary>
+/// <summary>E-mail confirmation, password reset, two-step verification and operator commands (ADR 0040).</summary>
 [Collection(BpSuite.Name)]
 public sealed class AccountSecurityTests(BpFixture fixture)
 {

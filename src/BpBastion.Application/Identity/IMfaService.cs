@@ -8,7 +8,7 @@ public sealed record MfaStatus(bool Enabled, bool Required, bool SessionVerified
 public sealed record MfaSetup(string SharedKey, string AuthenticatorUri);
 
 /// <summary>
-/// TOTP second factor with single-use recovery codes (ADR 0039). Mandatory for the Admin role, optional for others.
+/// TOTP second factor with single-use recovery codes (ADR 0040). Mandatory for the Admin role, optional for others.
 /// Wrong passwords and codes count towards the lockout and are validation errors, not 401: the caller is signed in.
 /// </summary>
 public interface IMfaService

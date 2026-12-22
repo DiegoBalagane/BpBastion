@@ -131,7 +131,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteEndObject();
     }
 
-    /// <summary>Account security (ADR 0039): states and timestamps, never a secret or a hash.</summary>
+    /// <summary>Account security (ADR 0040): states and timestamps, never a secret or a hash.</summary>
     private async Task WriteAccountSecurityAsync(UserId userId, Utf8JsonWriter writer, CancellationToken cancellationToken)
     {
         var account = await db.Users.AsNoTracking()

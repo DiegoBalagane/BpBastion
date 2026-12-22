@@ -12,7 +12,7 @@ internal sealed record MfaDisableRequest(string Password, string Code);
 
 internal sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 
-/// <summary>Two-step verification of the caller's own account (ADR 0039). Rate limited like the auth routes.</summary>
+/// <summary>Two-step verification of the caller's own account (ADR 0040). Rate limited like the auth routes.</summary>
 internal static class MfaEndpoints
 {
     public static IEndpointRouteBuilder MapMfaEndpoints(this IEndpointRouteBuilder app)

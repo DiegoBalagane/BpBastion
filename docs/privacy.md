@@ -24,7 +24,7 @@ the report volume (e-mails already sent, backups) are not reached.
 | `auth.User` (e-mail, display name, hash) | `profile` (no hash) | `AccountService.DeleteAccountAsync` |
 | `auth.UserRole`, `UserClaim`, `UserLogin`, `UserToken` (holds the TOTP secret) | not exported (secret); `accountSecurity.twoStepVerification` says whether it is on | cascade from `auth.User` |
 | `auth.RefreshToken` | not exported (hashes) | `DeleteAccountAsync`, cascade |
-| `auth.AccountToken` (e-mail links and recovery codes: purpose, hash, pending new address, timestamps; ADR 0039) | `accountSecurity.accountTokens` (no hashes) | `DeleteAccountAsync`, cascade; expired rows of an account are removed when it asks for the next e-mail |
+| `auth.AccountToken` (e-mail links and recovery codes: purpose, hash, pending new address, timestamps; ADR 0040) | `accountSecurity.accountTokens` (no hashes) | `DeleteAccountAsync`, cascade; expired rows of an account are removed when it asks for the next e-mail |
 | `auth.AdminAudit` (operator actions on the account: action, operating-system user, time) | `accountSecurity.adminActions` (action and time) | `DeleteAccountAsync`, cascade |
 | `bp.UserSettings`, `bp.ThresholdProfile` | `settings` | `UserDataEraser` (threshold rows cascade) |
 | `bp.MeasurementDay`, `bp.Session`, `bp.Reading` | `readings` | `UserDataEraser` (days cascade) |

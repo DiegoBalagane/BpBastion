@@ -1,4 +1,4 @@
-# 0039. E-mail confirmation, password reset, two-step verification and operator commands
+# 0040. E-mail confirmation, password reset, two-step verification and operator commands
 
 - Status: accepted
 - Date: 2026-12-22
