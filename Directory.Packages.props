@@ -38,7 +38,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.22.0" />
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <!-- S13a: test stack. xunit 2.x (Apache-2.0), Shouldly (BSD-3-Clause; FluentAssertions is commercial), NSubstitute (BSD-3-Clause),
          NetArchTest.Rules (MIT), coverlet.collector (MIT), Microsoft.NET.Test.Sdk (MIT). -->
