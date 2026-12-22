@@ -4,7 +4,7 @@ using BpBastion.Application.Identity;
 
 namespace BpBastion.Api.Endpoints;
 
-internal sealed record RegisterRequest(string Email, string DisplayName, string Password);
+internal sealed record RegisterRequest(string Email, string DisplayName, string Password, string? HealthConsentVersion = null);
 
 internal sealed record LoginRequest(string Email, string Password, string? MfaCode = null);
 
@@ -105,7 +105,7 @@ internal static class AuthEndpoints
                 StatusCodes.Status403Forbidden, "auth.registration_disabled", "Registration is closed."));
         }
 
-        var result = await accounts.RegisterAsync(request.Email, request.DisplayName, request.Password, ct);
+        var result = await accounts.RegisterAsync(request.Email, request.DisplayName, request.Password, request.HealthConsentVersion, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.Accepted();
     }
 

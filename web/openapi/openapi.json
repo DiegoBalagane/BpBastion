@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5113/"
+      "url": "http://127.0.0.1:5119/"
     }
   ],
   "paths": {
@@ -1161,6 +1161,68 @@
         }
       }
     },
+    "/api/me/consent": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "GetHealthConsent",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthConsentStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "GrantHealthConsent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "WithdrawHealthConsent",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/me/mfa": {
       "get": {
         "tags": [
@@ -1916,6 +1978,49 @@
         },
         "additionalProperties": false
       },
+      "GrantConsentRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthConsentStatus": {
+        "required": [
+          "currentVersion",
+          "granted",
+          "grantedVersion",
+          "grantedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "grantedVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grantedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "HistoryView": {
         "required": [
           "from",
@@ -2471,6 +2576,12 @@
           },
           "password": {
             "type": "string"
+          },
+          "healthConsentVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false

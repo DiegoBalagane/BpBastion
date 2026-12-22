@@ -7,6 +7,7 @@
 | [traceability.md](traceability.md) | Which code and which test stand behind every BR and NFR |
 | [security-review.md](security-review.md) | Access and ownership check of every endpoint, queries per path, security checklist |
 | [privacy.md](privacy.md) | What personal data is stored where, export and erasure |
+| [incident-response.md](incident-response.md) | What to do after a personal data breach: 72 hours, who to notify, templates |
 | [messaging.md](messaging.md) | Queues, retries, dead letters and replay |
 | [observability.md](observability.md) | Traces, metrics, logs, health checks and drills |
 | [operations.md](operations.md) | Runbook: deployment, rollback, backups, restore, alerts |

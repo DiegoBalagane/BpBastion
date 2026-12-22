@@ -308,3 +308,34 @@ export const mfaStatusQuery = () =>
     queryKey: ['mfa'] as const,
     queryFn: ({ signal }) => unwrap(api.GET('/api/me/mfa', { signal })),
   });
+
+const consentKey = ['consent'] as const;
+
+export const consentQuery = () =>
+  queryOptions({
+    queryKey: consentKey,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/me/consent', { signal })),
+    staleTime: 60_000,
+  });
+
+export function useGrantConsent() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (version: string) => unwrapEmpty(api.POST('/api/me/consent', { body: { version } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: consentKey }),
+  });
+}
+
+export function useWithdrawConsent() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrapEmpty(api.DELETE('/api/me/consent')),
+    onSuccess: async () => {
+      // Drop cached health data first; the refetched consent then swaps the views for the consent screen.
+      client.removeQueries({
+        predicate: (q) => q.queryKey[0] !== consentKey[0] && q.queryKey[0] !== 'auth-config',
+      });
+      await client.invalidateQueries({ queryKey: consentKey });
+    },
+  });
+}

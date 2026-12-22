@@ -128,4 +128,4 @@ Limits: SQL Server 2 GB (engine 1.5 GB), Worker 768 MB, Api 512 MB, RabbitMQ 512
 
 ### Operations
 
-Deployment with rollback, encrypted backups, restore and alerts: [operations.md](operations.md) (ADR 0042). Still missing: the accounts behind them on a real server, a privacy notice and processor agreements (ADR 0039, item 12). **Do not put real people's data on a server before these exist.**
+Deployment with rollback, encrypted backups, restore and alerts: [operations.md](operations.md) (ADR 0042). Still missing: the accounts behind them on a real server, processor agreements and the placeholders of the privacy policy (ADR 0039, item 12; [privacy.md](privacy.md), [incident-response.md](incident-response.md)). **Do not put real people's data on a server before these exist.**

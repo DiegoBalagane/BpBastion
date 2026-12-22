@@ -64,11 +64,16 @@ internal static class AuthSetup
                     var subject = context.Principal?.FindFirst("sub")?.Value;
                     var stamp = context.Principal?.FindFirst(JwtTokenIssuer.StampClaim)?.Value;
                     var accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountService>();
-                    if (!Guid.TryParse(subject, out var id)
-                        || stamp is null
-                        || !await accounts.IsAccessTokenSubjectValidAsync(new UserId(id), stamp, context.HttpContext.RequestAborted))
+                    var account = Guid.TryParse(subject, out var id) && stamp is not null
+                        ? await accounts.FindAccessTokenSubjectAsync(new UserId(id), stamp, context.HttpContext.RequestAborted)
+                        : null;
+                    if (account is null)
                     {
                         context.Fail("The token no longer maps to a valid account.");
+                    }
+                    else if (account.HealthConsent)
+                    {
+                        context.Principal!.AddIdentity(HealthConsentGate.Identity());
                     }
                 },
             };

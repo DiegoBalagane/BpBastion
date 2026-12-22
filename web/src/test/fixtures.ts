@@ -8,6 +8,7 @@ import type {
   StatsSummary,
   Variability,
 } from '../api/queries';
+import { CONSENT_VERSION } from '../lib/consent';
 
 export const ZONE = 'Europe/Warsaw';
 export const today = () => todayIn(ZONE);
@@ -182,5 +183,13 @@ export const mfaStatus = (over: Record<string, unknown> = {}) => ({
   required: false,
   sessionVerified: false,
   recoveryCodesLeft: 0,
+  ...over,
+});
+
+export const consent = (over: Record<string, unknown> = {}) => ({
+  currentVersion: CONSENT_VERSION,
+  granted: true,
+  grantedVersion: CONSENT_VERSION,
+  grantedAt: new Date().toISOString(),
   ...over,
 });

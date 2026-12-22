@@ -1,4 +1,5 @@
 using BpBastion.Application.Abstractions;
+using BpBastion.Application.Privacy;
 using BpBastion.Application.Reminders;
 using BpBastion.Application.Settings;
 using BpBastion.Domain.Common;
@@ -31,6 +32,7 @@ internal sealed class MissingSlotQuery(BpDbContext db, IBpMetrics metrics, TimeP
         var grace = (int)defaults.Grace.TotalMinutes;
         var maxOverdue = (int)options.MaxOverdue.TotalMinutes;
         var maxRows = options.BatchSize;
+        var consentVersion = HealthDataConsentPolicy.CurrentVersion;
 
         var start = clock.GetTimestamp();
         var succeeded = false;
@@ -46,7 +48,8 @@ internal sealed class MissingSlotQuery(BpDbContext db, IBpMetrics metrics, TimeP
                         @DefaultEveningSlotTime = {evening},
                         @DefaultGraceMinutes = {grace},
                         @MaxOverdueMinutes = {maxOverdue},
-                        @MaxRows = {maxRows}
+                        @MaxRows = {maxRows},
+                        @ConsentVersion = {consentVersion}
                     """)
                 .ToListAsync(cancellationToken);
             succeeded = true;

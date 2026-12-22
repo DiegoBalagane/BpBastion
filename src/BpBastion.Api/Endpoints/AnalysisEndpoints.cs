@@ -16,7 +16,7 @@ internal static class AnalysisEndpoints
 
     public static IEndpointRouteBuilder MapAnalysisEndpoints(this IEndpointRouteBuilder app)
     {
-        var analysis = app.MapGroup("/api/analysis").RequireAuthorization().WithTags("Analysis");
+        var analysis = app.MapGroup("/api/analysis").RequireAuthorization().RequireHealthConsent().WithTags("Analysis");
 
         analysis.MapPost("/run", RunAsync)
             .RequireRateLimiting(RunRateLimitPolicy)

@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -20,7 +21,7 @@ internal sealed record TestUser(Guid Id, string Email, string Password, HttpClie
         var client = api.CreateApiClient();
         var email = $"it-{Guid.NewGuid():N}@example.test";
 
-        using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName = "Integration", password = TestPassword });
+        using var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, displayName = "Integration", password = TestPassword, healthConsentVersion = HealthDataConsentPolicy.CurrentVersion });
         registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         await Accounts.ConfirmAsync(api.Services, email);
         using var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPassword });

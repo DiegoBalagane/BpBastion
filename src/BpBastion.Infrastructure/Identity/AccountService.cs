@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Identity;
+using BpBastion.Application.Privacy;
 using BpBastion.Contracts.Accounts;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Persistence;
@@ -33,7 +34,12 @@ internal sealed partial class AccountService(
 
     private readonly AuthOptions _options = options.Value;
 
-    public async Task<Result> RegisterAsync(string email, string displayName, string password, CancellationToken cancellationToken)
+    public async Task<Result> RegisterAsync(
+        string email,
+        string displayName,
+        string password,
+        string? healthConsentVersion,
+        CancellationToken cancellationToken)
     {
         var normalizedEmail = AccountRules.NormalizeEmail(email);
         if (normalizedEmail is null)
@@ -45,6 +51,17 @@ internal sealed partial class AccountService(
         if (name is null)
         {
             return AccountErrors.InvalidDisplayName;
+        }
+
+        // Before anything looks the address up, so the answer says nothing about it.
+        if (healthConsentVersion is null)
+        {
+            return ConsentErrors.Required;
+        }
+
+        if (healthConsentVersion != HealthDataConsentPolicy.CurrentVersion)
+        {
+            return ConsentErrors.OutdatedVersion;
         }
 
         var now = clock.GetUtcNow();
@@ -76,6 +93,15 @@ internal sealed partial class AccountService(
         var created = await users.CreateAsync(candidate, password);
         if (created.Succeeded)
         {
+            // Only for an account this request created: nobody can record consent for somebody else's account.
+            db.HealthDataConsents.Add(new HealthDataConsent
+            {
+                Id = Guid.CreateVersion7(now),
+                UserId = candidate.Id,
+                Version = healthConsentVersion,
+                GrantedAtUtc = now,
+            });
+            await db.SaveChangesAsync(cancellationToken);
             await QueueEmailAsync(candidate.Id, AccountTokenPurpose.EmailConfirmation, null, cancellationToken);
             return Result.Success();
         }
@@ -202,6 +228,12 @@ internal sealed partial class AccountService(
                 if (user is null || !await ConsumeAsync(link.Id, ct))
                 {
                     return AccountErrors.InvalidAccountToken;
+                }
+
+                // Whoever registered an address they cannot read did not give the owner's consent (ADR 0043).
+                if (!user.EmailConfirmed)
+                {
+                    await db.HealthDataConsents.Where(c => c.UserId == user.Id).ExecuteDeleteAsync(ct);
                 }
 
                 user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
@@ -445,15 +477,27 @@ internal sealed partial class AccountService(
         return await VerifyPasswordAsync(user, password);
     }
 
-    public async Task<bool> IsAccessTokenSubjectValidAsync(UserId userId, string securityStamp, CancellationToken cancellationToken)
+    public async Task<AccessSubject?> FindAccessTokenSubjectAsync(
+        UserId userId,
+        string securityStamp,
+        CancellationToken cancellationToken)
     {
         var account = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId.Value)
-            .Select(u => new { u.SecurityStamp, u.LockoutEnd })
+            .Select(u => new
+            {
+                u.SecurityStamp,
+                u.LockoutEnd,
+                // Same round trip as the stamp check, so a withdrawal applies to the very next request.
+                HealthConsent = db.HealthDataConsents.Any(c =>
+                    c.UserId == u.Id && c.WithdrawnAtUtc == null && c.Version == HealthDataConsentPolicy.CurrentVersion),
+            })
             .FirstOrDefaultAsync(cancellationToken);
         return account is not null
             && string.Equals(account.SecurityStamp, securityStamp, StringComparison.Ordinal)
-            && (account.LockoutEnd is null || account.LockoutEnd <= clock.GetUtcNow());
+            && (account.LockoutEnd is null || account.LockoutEnd <= clock.GetUtcNow())
+                ? new AccessSubject(account.HealthConsent)
+                : null;
     }
 
     public async Task DeleteAccountAsync(UserId userId, CancellationToken cancellationToken)
@@ -461,6 +505,7 @@ internal sealed partial class AccountService(
         await db.RefreshTokens.Where(t => t.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
         await db.AccountTokens.Where(t => t.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
         await db.AdminAudit.Where(a => a.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
+        await db.HealthDataConsents.Where(c => c.UserId == userId.Value).ExecuteDeleteAsync(cancellationToken);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null)
         {

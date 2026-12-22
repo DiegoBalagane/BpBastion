@@ -1,0 +1,22 @@
+.policy {
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.draft {
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--status-elevated);
+  border-radius: var(--radius-md);
+  background: var(--status-elevated-bg);
+  color: var(--status-elevated);
+}
+
+.policy mark {
+  background: var(--status-elevated-bg);
+  color: var(--status-elevated);
+}

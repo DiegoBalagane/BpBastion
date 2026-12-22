@@ -1,4 +1,5 @@
 using BpBastion.Application.Analysis;
+using BpBastion.Application.Privacy;
 using BpBastion.Contracts.Analysis;
 using BpBastion.Domain.Common;
 using BpBastion.Infrastructure.Messaging;
@@ -12,14 +13,26 @@ namespace BpBastion.Worker.Consumers;
 /// transaction as the alert rows. Each invocation resolves its own scoped services and the scorer creates its own
 /// MLContext, so concurrent messages share no mutable state. Logs ids and counters only.
 /// </summary>
-public sealed partial class RunMlAnalysisConsumer(RunAnalysisHandler handler, ILogger<RunMlAnalysisConsumer> logger)
+public sealed partial class RunMlAnalysisConsumer(
+    RunAnalysisHandler handler,
+    IHealthConsentReader consent,
+    ILogger<RunMlAnalysisConsumer> logger)
     : IConsumer<RunMlAnalysis>
 {
     public async Task Consume(ConsumeContext<RunMlAnalysis> context)
     {
         ArgumentNullException.ThrowIfNull(context);
         var message = context.Message;
-        var summary = await handler.HandleAsync(new UserId(message.UserId), message.From, message.To, context.CancellationToken);
+        var userId = new UserId(message.UserId);
+
+        // The consent may have been withdrawn while the command waited (ADR 0043).
+        if (!await consent.IsActiveAsync(userId, context.CancellationToken))
+        {
+            LogNoConsent(logger, message.RequestId);
+            return;
+        }
+
+        var summary = await handler.HandleAsync(userId, message.From, message.To, context.CancellationToken);
         Log(
             logger,
             message.RequestId,
@@ -30,6 +43,9 @@ public sealed partial class RunMlAnalysisConsumer(RunAnalysisHandler handler, IL
             summary.Superseded,
             summary.Reopened);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "ML analysis {RequestId} skipped: no consent in force.")]
+    private static partial void LogNoConsent(ILogger logger, Guid requestId);
 
     [LoggerMessage(
         Level = LogLevel.Information,

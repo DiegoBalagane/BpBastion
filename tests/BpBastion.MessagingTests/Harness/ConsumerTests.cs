@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Analysis;
 using BpBastion.Application.Notifications;
@@ -225,6 +226,9 @@ public sealed class ConsumerTests(Containers containers)
         scorer.DetectSpikes(default!, default, default).ReturnsForAnyArgs(call => call.Arg<IReadOnlyList<double>>()
             .Select((v, i) => new StreamScore(v > 170, v, 0.0001)).ToList());
 
+        var consent = Substitute.For<IHealthConsentReader>();
+        consent.IsActiveAsync(default, default).ReturnsForAnyArgs(true);
+
         await using var host = await HarnessHost.StartAsync(
             containers,
             x =>
@@ -237,6 +241,7 @@ public sealed class ConsumerTests(Containers containers)
                 s.AddSingleton(_replies);
                 s.AddSingleton(new AnalysisOptions());
                 s.AddSingleton(TimeProvider.System);
+                s.AddSingleton(consent);
                 s.AddScoped<IAlertRepository, AlertRepository>();
                 s.AddScoped(sp => new AnalysisService(history, [new MlSpikeDetector(new MlDetectionOptions(), scorer)], 90, TimeProvider.System));
                 s.AddScoped<RunAnalysisHandler>();

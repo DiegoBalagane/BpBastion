@@ -38,6 +38,7 @@ a file is given.
 | NFR-OPS: one command starts everything, automatic migrations | `deploy/docker-compose.yml`; ADR 0029 | CI jobs `stack` and `e2e` |
 | NFR-CI: build, tests, lint, images | `.github/workflows/ci.yml` | The workflow itself; checked with `actionlint`. The current version has not run on GitHub yet: `main` is not pushed |
 | NFR-PRIV: synthetic data only, no values in logs | `RedactingSink.cs`, `docs/privacy.md` | `RecordAlertReportAndDownload_LogNoHealthDataNotesTokensOrAddresses`, `ContractProperties_NeverCarryHealthDataOrPii`, `Export_ContainsEveryKindOfDataTheUserHas`, `DeleteAccount_LeavesZeroRowsInEveryPerUserTable_AndNoFiles` |
+| NFR-PRIV: explicit consent for health data (ADR 0043) | `HealthConsentService.cs`, `HealthConsentGate.cs`, `ConsentGate.tsx` | `HealthConsentTests`, `consent.test.tsx` |
 
 ## Per-user thresholds in the detectors (checked in S14)
 

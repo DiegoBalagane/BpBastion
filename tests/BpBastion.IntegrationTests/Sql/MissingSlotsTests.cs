@@ -1,3 +1,4 @@
+using BpBastion.Application.Privacy;
 using System.Globalization;
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Reminders;
@@ -33,6 +34,7 @@ public sealed class MissingSlotsTests(BpFixture fixture) : IAsyncLifetime
         new(7, "Europe/Warsaw", "07:00", "20:00", 120, HasSettings: false, CreatedAt: "2026-06-10T06:00:00"),
         new(8, "Etc/Unmapped", "07:00", "20:00", 120),
         new(9, "Europe/Warsaw", "07:00", "20:00", 600),
+        new(10, "Europe/Warsaw", "07:00", "20:00", 120, HasSettings: false, NoConsent: true),
     ];
 
     public async Task InitializeAsync()
@@ -48,8 +50,16 @@ public sealed class MissingSlotsTests(BpFixture fixture) : IAsyncLifetime
                 IF @HasSettings = 1 AND NOT EXISTS (SELECT 1 FROM bp.UserSettings WHERE UserId = @Id)
                 INSERT INTO bp.UserSettings (UserId, TimeZoneId, MorningSlotTime, EveningSlotTime, GraceMinutes, ReminderOptOut)
                 VALUES (@Id, @Zone, @Morning, @Evening, @Grace, @OptOut);
+                DELETE FROM auth.HealthDataConsent WHERE UserId = @Id;
+                IF @Consented = 1
+                INSERT INTO auth.HealthDataConsent (Id, UserId, Version, GrantedAtUtc)
+                VALUES (NEWID(), @Id, @ConsentVersion, @CreatedAt);
                 """,
-                new { user.Id, CreatedAt = user.Created, user.HasSettings, user.Zone, user.Morning, user.Evening, user.Grace, user.OptOut });
+                new
+                {
+                    user.Id, CreatedAt = user.Created, user.HasSettings, user.Zone, user.Morning, user.Evening, user.Grace, user.OptOut,
+                    Consented = !user.NoConsent, ConsentVersion = HealthDataConsentPolicy.CurrentVersion,
+                });
 
             if (user.Session is { } day && await fixture.ScalarAsync<int>("SELECT COUNT(*) FROM bp.MeasurementDay WHERE UserId = @Id", new { user.Id }) == 0)
             {
@@ -148,7 +158,7 @@ public sealed class MissingSlotsTests(BpFixture fixture) : IAsyncLifetime
     public async Task Procedure_InvalidArguments_Throw(string asOf, int maxOverdue, int maxRows, int error)
     {
         var exception = await Should.ThrowAsync<SqlException>(() => fixture.ExecuteAsync(
-            $"EXEC bp.usp_GetMissingSlots @AsOfUtc = {asOf}, @MaxOverdueMinutes = {maxOverdue}, @MaxRows = {maxRows}"));
+            $"EXEC bp.usp_GetMissingSlots @AsOfUtc = {asOf}, @MaxOverdueMinutes = {maxOverdue}, @MaxRows = {maxRows}, @ConsentVersion = '{HealthDataConsentPolicy.CurrentVersion}'"));
 
         exception.Number.ShouldBe(error);
     }
@@ -192,7 +202,7 @@ public sealed class MissingSlotsTests(BpFixture fixture) : IAsyncLifetime
     private static List<string> Expected(DateTimeOffset asOfUtc)
     {
         var rows = new List<string>();
-        foreach (var user in Users.Where(u => !u.OptOut && u.Zone != "Etc/Unmapped"))
+        foreach (var user in Users.Where(u => !u.OptOut && !u.NoConsent && u.Zone != "Etc/Unmapped"))
         {
             var zone = TimeZoneInfo.FindSystemTimeZoneById(user.Zone);
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(asOfUtc, zone).DateTime);
@@ -236,7 +246,8 @@ public sealed class MissingSlotsTests(BpFixture fixture) : IAsyncLifetime
         bool OptOut = false,
         string? Session = null,
         string? Reminder = null,
-        string CreatedAt = "2026-01-01T00:00:00")
+        string CreatedAt = "2026-01-01T00:00:00",
+        bool NoConsent = false)
     {
         public Guid Id { get; } = new($"f1f1f1f1-0000-4000-8000-{800 + Number:D12}");
 

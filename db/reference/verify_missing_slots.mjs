@@ -34,8 +34,11 @@ const users = [
   { n: 7, name: 'registered-after-slots', settings: null, createdAtUtc: '2026-06-10T06:00:00' },
   { n: 8, name: 'unmapped-zone', settings: { zone: 'Etc/Unmapped', morning: '07:00', evening: '20:00', grace: 120 } },
   { n: 9, name: 'grace-past-midnight', settings: { zone: 'Europe/Warsaw', morning: '07:00', evening: '20:00', grace: 600 } },
+  { n: 10, name: 'no-consent', settings: null, noConsent: true },
 ];
 const CREATED = '2026-01-01T00:00:00';
+// Keep in step with HealthDataConsentPolicy.CurrentVersion (ADR 0043).
+const CONSENT_VERSION = '2026-12-22';
 const cases = [
   ['A1 morning of Jun 10, 08:00 Warsaw: not due yet; yesterday evening still within 12 h', '2026-06-10T06:00:00'],
   ['A2 30 minutes after the Warsaw morning deadline', '2026-06-10T07:30:00'],
@@ -72,7 +75,7 @@ const expectedFor = (asOf) => {
   const rows = [];
   for (const u of users) {
     const s = u.settings ?? DEFAULTS;
-    if (s.optOut || !ZONE_MAP[s.zone]) continue;
+    if (u.noConsent || s.optOut || !ZONE_MAP[s.zone]) continue;
     const today = parts(asOfMs, s.zone);
     for (let back = -1; back <= 4; back++) { // wider than the procedure's three candidate days, on purpose
       const base = Date.UTC(today.y, today.mo - 1, today.d - back);
@@ -107,6 +110,8 @@ DELETE FROM bp.UserSettings WHERE UserId IN (${ids});
 DELETE FROM auth.[User] WHERE Id IN (${ids});
 ${users.map((u) => `INSERT INTO auth.[User] (Id, DisplayName, CreatedAtUtc, UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
 VALUES ('${id(u.n)}', 'ref ${u.name}', '${u.createdAtUtc ?? CREATED}', 'ref-slots-${u.n}@example.test', 'REF-SLOTS-${u.n}@EXAMPLE.TEST', 'ref-slots-${u.n}@example.test', 'REF-SLOTS-${u.n}@EXAMPLE.TEST', 1, 0, 0, 0, 0);`).join('\n')}
+${users.filter((u) => !u.noConsent).map((u) => `INSERT INTO auth.HealthDataConsent (Id, UserId, Version, GrantedAtUtc)
+VALUES (NEWID(), '${id(u.n)}', '${CONSENT_VERSION}', '${CREATED}');`).join('\n')}
 ${users.filter((u) => u.settings).map((u) => `INSERT INTO bp.UserSettings (UserId, TimeZoneId, MorningSlotTime, EveningSlotTime, GraceMinutes, ReminderOptOut)
 VALUES ('${id(u.n)}', '${u.settings.zone}', '${u.settings.morning}', '${u.settings.evening}', ${u.settings.grace}, ${u.settings.optOut ? 1 : 0});`).join('\n')}
 ${users.flatMap((u) => (u.sessions ?? []).map((s, i) => {
@@ -136,7 +141,7 @@ SET NOCOUNT ON;
 CREATE TABLE #r (UserId uniqueidentifier, LocalDate date, Slot tinyint, DeadlineUtc datetime2(0), Seq int IDENTITY(1,1) PRIMARY KEY);
 ${cases.map(([, asOf], i) => `PRINT '##CASE ${i}';
 DELETE FROM #r;
-INSERT INTO #r (UserId, LocalDate, Slot, DeadlineUtc) EXEC bp.usp_GetMissingSlots @AsOfUtc = '${asOf}', @MaxRows = 100000;
+INSERT INTO #r (UserId, LocalDate, Slot, DeadlineUtc) EXEC bp.usp_GetMissingSlots @AsOfUtc = '${asOf}', @MaxRows = 100000, @ConsentVersion = '${CONSENT_VERSION}';
 SELECT LOWER(CAST(UserId AS char(36))), CONVERT(char(10), LocalDate, 23), Slot, CONVERT(char(19), DeadlineUtc, 126) FROM #r WHERE UserId IN (${ids}) ORDER BY Seq;`).join('\n')}
 DROP TABLE #r;
 -- The fixture users must not outlive the check: a running Worker would e-mail them.

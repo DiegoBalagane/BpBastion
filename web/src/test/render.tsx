@@ -27,6 +27,7 @@ export function signedIn() {
     ),
     http.get('/api/settings', () => HttpResponse.json(fx.settings())),
     http.get('/api/me/mfa', () => HttpResponse.json(fx.mfaStatus())),
+    http.get('/api/me/consent', () => HttpResponse.json(fx.consent())),
     http.get('/api/auth/config', () => HttpResponse.json({ registrationEnabled: true })),
   );
 }

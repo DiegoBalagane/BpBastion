@@ -137,6 +137,7 @@ Behaviour tuning (detectors, rate limits, reminders, report limits, SMTP) uses t
 | [0040](docs/adr/0040-account-security.md) | E-mail confirmation, password reset, two-step verification, operator commands |
 | [0041](docs/adr/0041-production-stack.md) | Production and demo stacks: TLS edge, least-privilege SQL logins, Express, pinned images |
 | [0042](docs/adr/0042-operations.md) | Operations: versioned deployment and rollback, encrypted off-site backups, restore, alerts |
+| [0043](docs/adr/0043-health-data-consent.md) | Explicit, versioned consent to processing health data |
 
 ## Testing and coverage
 
