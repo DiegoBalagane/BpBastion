@@ -39,6 +39,12 @@ a file is given.
 | NFR-CI: build, tests, lint, images | `.github/workflows/ci.yml` | The workflow itself; checked with `actionlint`. The current version has not run on GitHub yet: `main` is not pushed |
 | NFR-PRIV: synthetic data only, no values in logs | `RedactingSink.cs`, `docs/privacy.md` | `RecordAlertReportAndDownload_LogNoHealthDataNotesTokensOrAddresses`, `ContractProperties_NeverCarryHealthDataOrPii`, `Export_ContainsEveryKindOfDataTheUserHas`, `DeleteAccount_LeavesZeroRowsInEveryPerUserTable_AndNoFiles` |
 
+## Per-user thresholds in the detectors (checked in S14)
+
+`MeasurementHistory` reads the user's `bp.ThresholdProfile` (defaults when none) and `AnalysisService` passes it in
+`DetectionContext.Thresholds`. `critical-threshold` and `elevated-streak` use it. `jump-vs-baseline`,
+`mlnet-spike` and `mlnet-changepoint` are relative to the user's own series and use no absolute thresholds by design.
+
 ## Deliberate deviations
 
 | Where | Specification | Built | Why |
