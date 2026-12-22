@@ -72,7 +72,7 @@ export const privacyPl = {
         'Konto, pomiary, ich poprawki, alerty, ustawienia i zapisy zgód: do usunięcia konta.',
         'Raporty PDF i informacja o nich: 90 dni od przygotowania.',
         'Informacje o wysłanych przypomnieniach: 30 dni.',
-        'Kopie zapasowe w stałej wersji: do 30 dni.',
+        'Kopie zapasowe w stałej wersji: do 30 dni. Przez ten czas mogą w nich zostać dane usuniętego konta; po odtworzeniu kopii usuwamy je ponownie.',
         'Dzienniki techniczne: nadpisywane po osiągnięciu limitu rozmiaru, nie po czasie [DO UZUPEŁNIENIA: maksymalny okres przechowywania].',
         'E-maile, które już do Ciebie wysłaliśmy, zostają w Twojej skrzynce.',
       ],

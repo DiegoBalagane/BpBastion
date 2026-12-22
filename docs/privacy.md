@@ -30,6 +30,11 @@ The Worker deletes derived data once a day (ADR 0038, section `Retention`; 0 kee
 Readings, alerts, settings and the account are kept until the user deletes the account. Copies outside the database and
 the report volume (e-mails already sent, backups) are not reached.
 
+Backups (ADR 0042, not yet deployed): database and report PDFs, encrypted with `rclone crypt` before upload to
+Backblaze B2, kept 30 days (`BACKUP_KEEP_DAYS`, keep the policy in step). An erased account stays in them until they
+expire, and a restore brings it back: there is no erasure list to replay, so after a restore the operator must repeat the
+deletions requested since that backup.
+
 ## Registry of per-user data
 
 | Table / store | Export section | Erased by |
@@ -53,4 +58,4 @@ Not per-user: `bp.TimeZoneMap` (IANA to Windows zone names, ADR 0024), `auth.Rol
 
 Known gap (S06a, ADR 0018): copies of integration messages outside SQL tables the eraser owns — RabbitMQ queues (including `*_error` and `*_skipped`) and scheduled redeliveries and report saga timeouts in `quartz.QRTZ_JOB_DETAILS` / `QRTZ_TRIGGERS` (at most ~21 minutes) — are not erased by `DELETE /api/me`. They carry ids and classification only (ADR 0019); the admin replay (S06b, `docs/messaging.md`) does not filter erased users: the consumer finds no alert for them and skips the message. Purging a queue is done in RabbitMQ Management.
 
-Logs hold ids only (no e-mails, tokens or health values); since S11 a redaction sink in front of every log sink masks them even when a statement slips (see [observability.md](observability.md)). Traces and metrics carry no values or user ids either (bounded labels, no SQL text, no recorded exceptions). Backups are outside the application; their retention must be set by the operator.
+Logs hold ids only (no e-mails, tokens or health values); since S11 a redaction sink in front of every log sink masks them even when a statement slips (see [observability.md](observability.md)). Traces and metrics carry no values or user ids either (bounded labels, no SQL text, no recorded exceptions). Backups are made by the operator scripts in `deploy/ops/` (see Retention above).
