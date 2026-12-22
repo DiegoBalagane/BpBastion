@@ -28,7 +28,7 @@ public sealed class BpDbContext(DbContextOptions<BpDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
-    /// <summary>Consents to processing health data (ADR 0042).</summary>
+    /// <summary>Consents to processing health data (ADR 0043).</summary>
     public DbSet<HealthDataConsent> HealthDataConsents => Set<HealthDataConsent>();
 
     /// <summary>Doctor report saga rows (ADR 0022); written by the saga, inserted and read by the Api.</summary>

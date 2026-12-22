@@ -5,7 +5,7 @@ using BpBastion.IntegrationTests.Support;
 
 namespace BpBastion.IntegrationTests.Api;
 
-/// <summary>ADR 0042: no account and no health data without the current consent; withdrawal applies at once.</summary>
+/// <summary>ADR 0043: no account and no health data without the current consent; withdrawal applies at once.</summary>
 [Collection(BpSuite.Name)]
 public sealed class HealthConsentTests(BpFixture fixture)
 {

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace BpBastion.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// S19: <c>auth.HealthDataConsent</c> and reminders only for users with a consent in force (ADR 0042). Existing
+    /// S19: <c>auth.HealthDataConsent</c> and reminders only for users with a consent in force (ADR 0043). Existing
     /// accounts get no row: they are asked at their next sign-in.
     /// </summary>
     public partial class HealthDataConsent : Migration

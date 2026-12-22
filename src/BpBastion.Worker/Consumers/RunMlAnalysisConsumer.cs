@@ -25,7 +25,7 @@ public sealed partial class RunMlAnalysisConsumer(
         var message = context.Message;
         var userId = new UserId(message.UserId);
 
-        // The consent may have been withdrawn while the command waited (ADR 0042).
+        // The consent may have been withdrawn while the command waited (ADR 0043).
         if (!await consent.IsActiveAsync(userId, context.CancellationToken))
         {
             LogNoConsent(logger, message.RequestId);

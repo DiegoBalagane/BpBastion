@@ -1,4 +1,4 @@
--- Replaces 012 (ADR 0042): only users whose consent to processing health data is in force are reminded.
+-- Replaces 012 (ADR 0043): only users whose consent to processing health data is in force are reminded.
 -- New parameter @ConsentVersion; everything else is unchanged.
 -- bp.usp_GetMissingSlots: slots that are overdue (BR-12) and have neither a session nor a reminder, for ALL users in
 -- one set-based statement (spec 5.4.C, 5.7; ADR 0024). Called every minute by the Worker's Quartz job.

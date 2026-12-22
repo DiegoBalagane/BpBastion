@@ -185,7 +185,7 @@ internal sealed class UserDataExporter(BpDbContext db, IReadConnectionFactory co
         writer.WriteEndObject();
     }
 
-    /// <summary>Consents to processing health data (ADR 0042), withdrawn ones included.</summary>
+    /// <summary>Consents to processing health data (ADR 0043), withdrawn ones included.</summary>
     private async Task WriteConsentsAsync(UserId userId, Utf8JsonWriter writer, CancellationToken cancellationToken)
     {
         writer.WriteStartArray("consents");

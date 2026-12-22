@@ -14,7 +14,7 @@ import { ConsentCheckbox } from './ConsentCheckbox';
 import styles from './Consent.module.css';
 
 /**
- * Nothing with health data is shown until the current consent is in force (ADR 0042): accounts that never gave it and
+ * Nothing with health data is shown until the current consent is in force (ADR 0043): accounts that never gave it and
  * those that withdrew it get this screen, with export and account deletion still available.
  */
 export function ConsentGate() {

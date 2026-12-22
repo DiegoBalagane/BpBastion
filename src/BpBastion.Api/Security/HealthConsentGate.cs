@@ -5,7 +5,7 @@ namespace BpBastion.Api.Security;
 
 /// <summary>
 /// Endpoints that read or write health data answer 403 <c>consent.required</c> while the caller has no consent in force
-/// (ADR 0042). The claim is added by authentication from the database, never taken from the token.
+/// (ADR 0043). The claim is added by authentication from the database, never taken from the token.
 /// </summary>
 internal static class HealthConsentGate
 {

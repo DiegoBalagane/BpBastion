@@ -75,7 +75,7 @@ public static class DependencyInjection
 
         // Scoped like the context: it publishes mapped domain events into the outbox of the same SaveChanges (ADR 0018).
         services.AddScoped<OutboxBridgeInterceptor>();
-        // Both hosts: background work asks before it processes health data (ADR 0042).
+        // Both hosts: background work asks before it processes health data (ADR 0043).
         services.AddScoped<IHealthConsentReader, HealthConsentReader>();
         services.AddDbContext<BpDbContext>((provider, options) => options
             .UseSqlServer(

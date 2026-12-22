@@ -2,7 +2,7 @@
 
 `GET /api/me/export` streams a JSON document of everything stored about the caller; `DELETE /api/me` (password required, transactional) removes it. Implemented by `UserDataExporter`, `UserDataEraser` and `AccountService.DeleteAccountAsync`.
 
-## Consent and legal basis (ADR 0042)
+## Consent and legal basis (ADR 0043)
 
 Health data is processed on the user's explicit consent (GDPR art. 9(2)(a)): a separate box at registration, a screen for
 accounts that have none, withdrawal in the settings. Version and times are stored. Without a consent in force no health
@@ -36,7 +36,7 @@ the report volume (e-mails already sent, backups) are not reached.
 |---|---|---|
 | `auth.User` (e-mail, display name, hash) | `profile` (no hash) | `AccountService.DeleteAccountAsync` |
 | `auth.UserRole`, `UserClaim`, `UserLogin`, `UserToken` (holds the TOTP secret) | not exported (secret); `accountSecurity.twoStepVerification` says whether it is on | cascade from `auth.User` |
-| `auth.HealthDataConsent` (wording version, time given, time ended; ADR 0042) | `consents` | `DeleteAccountAsync`, cascade |
+| `auth.HealthDataConsent` (wording version, time given, time ended; ADR 0043) | `consents` | `DeleteAccountAsync`, cascade |
 | `auth.RefreshToken` | not exported (hashes) | `DeleteAccountAsync`, cascade |
 | `auth.AccountToken` (e-mail links and recovery codes: purpose, hash, pending new address, timestamps; ADR 0040) | `accountSecurity.accountTokens` (no hashes) | `DeleteAccountAsync`, cascade; expired rows of an account are removed when it asks for the next e-mail |
 | `auth.AdminAudit` (operator actions on the account: action, operating-system user, time) | `accountSecurity.adminActions` (action and time) | `DeleteAccountAsync`, cascade |

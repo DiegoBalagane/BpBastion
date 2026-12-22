@@ -230,7 +230,7 @@ internal sealed partial class AccountService(
                     return AccountErrors.InvalidAccountToken;
                 }
 
-                // Whoever registered an address they cannot read did not give the owner's consent (ADR 0042).
+                // Whoever registered an address they cannot read did not give the owner's consent (ADR 0043).
                 if (!user.EmailConfirmed)
                 {
                     await db.HealthDataConsents.Where(c => c.UserId == user.Id).ExecuteDeleteAsync(ct);

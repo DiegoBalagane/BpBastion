@@ -90,7 +90,7 @@ try {
     $env:REGISTRATION_ENABLED = 'true'
     Invoke-Compose up -d --build --wait
     foreach ($email in $accounts.Keys) {
-        # The version must match HealthDataConsentPolicy.CurrentVersion (ADR 0042).
+        # The version must match HealthDataConsentPolicy.CurrentVersion (ADR 0043).
         Invoke-Api POST '/api/auth/register' @{ email = $email; displayName = 'Demo'; password = $password; healthConsentVersion = '2026-12-22' } | Out-Null
         $token = Get-ConfirmationToken $email
         Invoke-Api POST '/api/auth/confirm-email' @{ token = $token; password = $password } | Out-Null

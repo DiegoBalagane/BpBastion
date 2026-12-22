@@ -3,7 +3,7 @@ using BpBastion.Domain.Common;
 namespace BpBastion.Application.Privacy;
 
 /// <summary>
-/// The explicit consent to processing health data (GDPR art. 9(2)(a), ADR 0042).
+/// The explicit consent to processing health data (GDPR art. 9(2)(a), ADR 0043).
 /// </summary>
 public static class HealthDataConsentPolicy
 {

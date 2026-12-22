@@ -1,4 +1,4 @@
-# 0042. Explicit consent to processing health data
+# 0043. Explicit consent to processing health data
 
 - Status: accepted
 - Date: 2026-12-22

@@ -15,7 +15,7 @@ internal sealed class HealthConsentReader(BpDbContext db) : IHealthConsentReader
             cancellationToken);
 }
 
-/// <summary>Consent of the caller (ADR 0042). Log lines carry the user id and the version only.</summary>
+/// <summary>Consent of the caller (ADR 0043). Log lines carry the user id and the version only.</summary>
 internal sealed partial class HealthConsentService(
     BpDbContext db,
     ITransactionRunner transactions,

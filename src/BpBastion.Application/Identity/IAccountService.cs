@@ -9,7 +9,7 @@ public sealed record AuthSession(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt);
 
-/// <param name="HealthConsent">The current consent to processing health data is in force (ADR 0042).</param>
+/// <param name="HealthConsent">The current consent to processing health data is in force (ADR 0043).</param>
 public sealed record AccessSubject(bool HealthConsent);
 
 /// <param name="PendingEmail">A new address waiting for its confirmation link, if any.</param>
@@ -27,7 +27,7 @@ public interface IAccountService
     /// success so that registration cannot be used to probe for accounts (ADR 0016, ADR 0040).
     /// </summary>
     /// <param name="healthConsentVersion">
-    /// Version of the consent to processing health data the person ticked (ADR 0042); without the current one no
+    /// Version of the consent to processing health data the person ticked (ADR 0043); without the current one no
     /// account is created.
     /// </param>
     Task<Result> RegisterAsync(

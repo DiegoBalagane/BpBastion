@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace BpBastion.Infrastructure.Identity;
 
 /// <summary>
-/// One consent given by one account (ADR 0042). Rows are kept after withdrawal as the proof of what was accepted and
+/// One consent given by one account (ADR 0043). Rows are kept after withdrawal as the proof of what was accepted and
 /// when (GDPR art. 7(1)); they disappear with the account.
 /// </summary>
 public sealed class HealthDataConsent

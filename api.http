@@ -148,7 +148,7 @@ Content-Type: application/json
 GET {{host}}/api/analysis/detector-comparison?from=2026-09-21&to=2026-12-19
 Authorization: {{auth}}
 
-### S19: consent to processing health data (ADR 0042). DevAuth is treated as consented.
+### S19: consent to processing health data (ADR 0043). DevAuth is treated as consented.
 GET {{host}}/api/me/consent
 Authorization: DevAuth
 

@@ -37,7 +37,7 @@ const users = [
   { n: 10, name: 'no-consent', settings: null, noConsent: true },
 ];
 const CREATED = '2026-01-01T00:00:00';
-// Keep in step with HealthDataConsentPolicy.CurrentVersion (ADR 0042).
+// Keep in step with HealthDataConsentPolicy.CurrentVersion (ADR 0043).
 const CONSENT_VERSION = '2026-12-22';
 const cases = [
   ['A1 morning of Jun 10, 08:00 Warsaw: not due yet; yesterday evening still within 12 h', '2026-06-10T06:00:00'],
