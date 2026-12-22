@@ -1,6 +1,6 @@
 ### BP Bastion API – manual smoke requests (Development only; no secrets).
 ### Works with the VS Code REST Client and the JetBrains HTTP Client.
-### Run the API: see "How to run" in CLAUDE.md (ASPNETCORE_ENVIRONMENT=Development).
+### Run the API: see "How to run" in docs/progress-log.md (ASPNETCORE_ENVIRONMENT=Development).
 ### DevAuth: `Authorization: DevAuth` signs you in as the fixed test user from DevAuth:UserId.
 ###           To act as a different user, start a second instance with DevAuth__UserId set to another GUID.
 

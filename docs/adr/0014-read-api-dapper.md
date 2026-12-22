@@ -33,4 +33,4 @@ S04a delivered the statistics as T-SQL objects (ADR 0012, 0013). S04b exposes th
 - The 30-day SQL must follow changes of ADR 0012 by hand until it becomes a function.
 - Dapper reads are not wrapped by EF's retry strategy; a transient SQL failure surfaces as a 500 and the client retries (the endpoints are idempotent).
 - `history` over five years is ~740 KB of JSON (3,652 sessions + 1,826 days); the UI should request the visible window.
-- Measured results are in the progress log of `CLAUDE.md` and reproducible with `db/reference/perf/20_read_api_load.ps1`.
+- Measured results are in the progress log (`docs/progress-log.md`) and reproducible with `db/reference/perf/20_read_api_load.ps1`.

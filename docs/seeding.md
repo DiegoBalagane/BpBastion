@@ -45,7 +45,7 @@ dotnet run --project tools/BpBastion.SeedGenerator -- --scenario level-shift --e
 CSV columns: `date,slot,time,systolic,diastolic,pulse` (local date and wall-clock time of the user).
 
 Write a scenario into a running **Development** API (`ASPNETCORE_ENVIRONMENT=Development`, see "How to run" in
-`CLAUDE.md`):
+`docs/progress-log.md`):
 
 ```powershell
 dotnet run --project tools/BpBastion.SeedGenerator -- --scenario level-shift --user 11111111-1111-1111-1111-111111111111 --api http://localhost:5103
