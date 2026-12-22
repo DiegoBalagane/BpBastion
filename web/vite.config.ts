@@ -13,6 +13,7 @@ export default defineConfig({
   build: { sourcemap: false, target: 'es2022', cssCodeSplit: true },
   test: {
     environment: 'jsdom',
+    testTimeout: 15_000, // must exceed asyncUtilTimeout (src/test/setup.ts)
     environmentOptions: { jsdom: { url: 'http://localhost:3000' } },
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
@@ -23,6 +24,7 @@ export default defineConfig({
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/api/schema.d.ts', 'src/main.tsx'],
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
+      thresholds: { lines: 85, branches: 75 },
     },
   },
 });

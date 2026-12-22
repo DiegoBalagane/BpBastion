@@ -1,11 +1,15 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, expect } from 'vitest';
 import { toHaveNoViolations } from 'jest-axe';
 import { endSession } from '../auth/session';
 import { server } from './server';
 
 expect.extend(toHaveNoViolations);
+
+// Pages are lazy chunks: the first findBy* also waits for Vite to transform them, which takes over the default 1 s on a
+// busy machine. This only bounds how long a missing element is awaited; a passing test does not get slower.
+configure({ asyncUtilTimeout: 5_000 });
 
 // The interceptor must patch fetch BEFORE any module captures it (openapi-fetch reads globalThis.fetch once).
 server.listen();

@@ -55,6 +55,12 @@ internal sealed class LocalReportStorage(ReportStorageOptions options) : IReport
         }
     }
 
+    public Task<string?> FindKeyAsync(UserId userId, Guid reportId, ReportArtifact kind, CancellationToken cancellationToken)
+    {
+        var key = reportId.ToString("N", CultureInfo.InvariantCulture);
+        return Task.FromResult(PathOf(userId, key, kind) is { } path && File.Exists(path) ? key : null);
+    }
+
     public Task DeleteAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken)
     {
         if (PathOf(userId, key, kind) is { } path)

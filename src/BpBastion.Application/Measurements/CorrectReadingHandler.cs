@@ -4,7 +4,7 @@ using BpBastion.Domain.Measurements;
 
 namespace BpBastion.Application.Measurements;
 
-/// <summary>BR-14: replaces the values of a reading (typo correction); history is kept by the temporal table.</summary>
+/// <summary>BR-14: replaces the values of a reading (typo correction); the old values stay in <c>bp.ReadingRevision</c> (ADR 0017).</summary>
 public sealed record CorrectReadingCommand(
     UserId UserId,
     ReadingId ReadingId,

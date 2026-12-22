@@ -1,7 +1,7 @@
 # Seeding with synthetic data (US-9)
 
 BP Bastion ships a deterministic generator of **synthetic** blood-pressure series for demos, manual smoke checks and
-(from S13) tests. It lives in `tools/BpBastion.SeedGenerator`.
+tests. It lives in `tools/BpBastion.SeedGenerator`.
 
 > **Real measurements never go into git.** Keep real exports only in `local-data/` (listed in `.gitignore`). Do not
 > commit them, paste them into issues or use them as seeds. Everything this tool produces is synthetic.
@@ -76,6 +76,5 @@ Invoke-RestMethod -Method Post -Headers @{ Authorization = 'DevAuth' } 'http://l
 
 ## Limits
 
-- No test project yet; S13 adds tests for determinism and shape.
 - In-process domain events fire after each reading's save, inside the seeding transaction. Once durable consumers
   exist (outbox), seed through them or disable them for dev seeding.

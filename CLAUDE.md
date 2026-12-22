@@ -29,7 +29,7 @@ Every session ends with:
 
 ## Repository layout
 
-`tools/` holds the synthetic seed generator (US-9, `docs/seeding.md`). `deploy/docker/` and `web/Dockerfile` hold the image builds (ADR 0029).
+`tools/` holds the synthetic seed generator (US-9, `docs/seeding.md`), the detector comparison and the coverage gate (ADR 0034). `deploy/docker/` and `web/Dockerfile` hold the image builds (ADR 0029).
 `src/` Domain ← Application ← Infrastructure / Api / Worker; `Contracts` is referenced by Application, Infrastructure and Worker. `deploy/` holds docker-compose (infra) and `.env.example`. `docs/adr/` holds decision records.
 
 ## Progress log
@@ -230,3 +230,11 @@ Every session ends with:
 - **Verified:** `dotnet build -c Release` 0 warnings; full `dotnet test` 679/679 three times in a row. Mutations caught and reverted: consumer inbox/outbox removed (3 tests), timeout transition removed (4), render fault handler removed (1), a reading value logged (1), renamed contract field (2); an added field passes. Line coverage: Worker 99.5 %, Contracts 100 %, Infrastructure Messaging 83 %, Reports 90 %, Reminders 97 %, Notifications 80 %.
 - **Open issues:** `Testcontainers` keeps its own image tags in code (keep in step with compose); SMTP TLS/credential paths, report storage health check and broker-down replay are not covered; the `test-anti-patterns` review left only Low notes (end-to-end tests read today's UTC date from the wall clock, so a run across UTC midnight could fail once).
 - **How to run:** start Docker, `dotnet test`; only this suite: `dotnet test tests/BpBastion.MessagingTests -c Release`. New contract message: `UPDATE_GOLDEN=1 dotnet test tests/BpBastion.ArchitectureTests`.
+
+### 2026-12-22 – S13e final audit
+
+- **Exists:** `docs/traceability.md` (every BR/NFR with code and tests, deviations, mutation checks), `docs/security-review.md` (endpoint and ownership table, queries per path, 26-point checklist), `docs/README.md` (index), `tools/coverage-gate/merge.mjs` and coverage gates in CI (85 % total, 90 % Domain, web 85 % lines / 75 % branches, ADR 0034). New tests: account failures and lockout, write races made deterministic with a held lock, alert lifecycle, hand-computed statistics, report storage, failure responses and start-up guards, web account deletion, export, correction and removal.
+- **Defect found and fixed:** a report whose render step was redelivered after the PDF had been stored ended as failed although its PDF existed (ADR 0023 amended). Also: the export read the wall clock instead of `TimeProvider` (the architecture rule now covers Infrastructure), the history test failed on a busy machine, one analysis test had a misleading name, outdated comments about temporal tables.
+- **Verified:** `dotnet test` 721/721, web 137/137, lint, type check, both builds, 0 vulnerable packages, gitleaks over 128 commits clean, `actionlint` clean. Merged line coverage: backend 94.0 % (Domain 98.7 %), web 88.7 %. A clean clone reached seven healthy containers and the e2e scenario passed against it. 13 mutations: 12 caught at once, one exposed a weak new test, which was rewritten and then caught it.
+- **Open issues:** concurrent reuse of one refresh token: the loser revokes the family, but the winner's new token usually survives (39 of 40 tries); an e-mail change does not end other sessions' refresh tokens; deleting the only reading leaves its Critical alert open (ADR 0015 rule: too little data cannot withdraw an alert); reads and the export have no rate limit; the placeholder `JWT_SIGNING_KEY` of `.env.example` is accepted because it is long enough; no e-mail confirmation; `sa` in the local stack; `Microsoft.Extensions.Hosting` has an unused version entry; the report prints "1 dni" for a single day; trace propagation has no automated test. The S10a note that saved thresholds are not used by the detectors is outdated: they are.
+- **How to run:** coverage: see README "Testing and coverage"; everything else unchanged.

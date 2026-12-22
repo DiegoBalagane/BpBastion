@@ -246,6 +246,27 @@ public class ReportHandlersTests
     }
 
     [Fact]
+    public async Task Render_RedeliveredAfterThePdfWasStored_ReturnsTheSamePdfInsteadOfFailing()
+    {
+        // The files are written before the consumer's transaction commits: when the commit fails, the message comes
+        // back although the PDF exists and the snapshot is already deleted.
+        var view = _reports.Seed(TestUsers.Owner, ReportStatus.Rendering);
+        var reader = Substitute.For<IReportDataReader>();
+        reader.ReadAsync(default, default, default, default).ReturnsForAnyArgs(Data());
+        var dataKey = (await new CollectReportDataHandler(_reports, reader, _storage)
+            .HandleAsync(view.Id, TestUsers.Owner, From, To, CancellationToken.None)).ShouldNotBeNull();
+        var renderer = Substitute.For<IReportRenderer>();
+        renderer.Render(Arg.Any<DoctorReportData>(), Arg.Any<DateOnly>()).Returns([1, 2, 3]);
+        var handler = new RenderReportPdfHandler(_reports, _storage, renderer, _clock);
+        var first = await handler.HandleAsync(view.Id, TestUsers.Owner, dataKey, CancellationToken.None);
+
+        var second = await handler.HandleAsync(view.Id, TestUsers.Owner, dataKey, CancellationToken.None);
+
+        second.ShouldBe(first);
+        _storage.Files[(second!, ReportArtifact.Pdf)].ShouldBe([1, 2, 3]);
+    }
+
+    [Fact]
     public async Task Render_MissingSnapshot_Throws_SoTheSagaSeesAFault()
     {
         var view = _reports.Seed(TestUsers.Owner, ReportStatus.Rendering);
@@ -354,6 +375,9 @@ public class ReportHandlersTests
 
         public Task<Stream?> OpenReadAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken) =>
             Task.FromResult<Stream?>(Files.TryGetValue((key, kind), out var bytes) ? new MemoryStream(bytes) : null);
+
+        public Task<string?> FindKeyAsync(UserId userId, Guid reportId, ReportArtifact kind, CancellationToken cancellationToken) =>
+            Task.FromResult(Files.Keys.Where(k => k == ($"{userId}/{reportId}/{kind}", kind)).Select(k => k.Key).SingleOrDefault());
 
         public Task DeleteAsync(UserId userId, string key, ReportArtifact kind, CancellationToken cancellationToken)
         {

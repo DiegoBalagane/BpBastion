@@ -54,9 +54,16 @@ public sealed class RenderReportPdfHandler(
         }
 
         DoctorReportData data;
-        await using (var stream = await storage.OpenReadAsync(userId, dataKey, ReportArtifact.Data, cancellationToken)
-            ?? throw new InvalidOperationException("The report data snapshot is missing."))
+        await using (var stream = await storage.OpenReadAsync(userId, dataKey, ReportArtifact.Data, cancellationToken))
         {
+            if (stream is null)
+            {
+                // The files are written before the consumer's transaction commits. When that commit fails (or the
+                // process dies first) the message comes back: the snapshot is gone, but the PDF is already complete.
+                return await storage.FindKeyAsync(userId, reportId, ReportArtifact.Pdf, cancellationToken)
+                    ?? throw new InvalidOperationException("The report data snapshot is missing.");
+            }
+
             data = await JsonSerializer.DeserializeAsync<DoctorReportData>(stream, ReportJson.Options, cancellationToken)
                 ?? throw new InvalidOperationException("The report data snapshot is empty.");
         }

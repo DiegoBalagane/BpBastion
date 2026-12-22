@@ -45,9 +45,12 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build -c Release --no-restore
       # Testcontainers starts SQL Server and RabbitMQ through the Docker daemon that ubuntu runners provide.
-      # With no test project yet (they arrive in S13) this step passes without running anything.
       - name: Test
-        run: dotnet test -c Release --no-build --verbosity normal
+        run: dotnet test -c Release --no-build --verbosity normal --collect "XPlat Code Coverage" --results-directory coverage
+      # The six suites overlap, so their reports are merged line by line before the gate (ADR 0034).
+      - name: Coverage gate (85 % overall, 90 % Domain)
+        shell: bash # explicit bash = pipefail; without it tee would hide a missed gate
+        run: node tools/coverage-gate/merge.mjs coverage --min-total=85 --min=BpBastion.Domain=90 | tee -a "$GITHUB_STEP_SUMMARY"
       # Policy: a known vulnerability in any direct or transitive package FAILS the build (the same stance as
       # NuGet audit with warnings-as-errors at restore). `dotnet list package` always exits 0, so the output is checked.
       - name: Vulnerable NuGet packages (fail)
