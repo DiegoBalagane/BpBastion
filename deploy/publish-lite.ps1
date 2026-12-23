@@ -16,7 +16,9 @@ $settings = Join-Path $PSScriptRoot 'lite.settings.json'
 $output = Join-Path $repo 'artifacts/lite'
 
 function New-Secret {
-    'Aa1-' + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+    $bytes = New-Object byte[] 24
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    'Aa1-' + [BitConverter]::ToString($bytes).Replace('-', '')
 }
 
 if (-not (Test-Path $settings)) {

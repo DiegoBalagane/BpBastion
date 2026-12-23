@@ -20,7 +20,9 @@ if (Test-Path $Path) { throw "$Path already exists. Delete it first to generate 
 
 # The prefix satisfies the SQL Server password policy; hex has no character that breaks a connection string.
 function New-Secret {
-    'Aa1-' + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $bytes = New-Object byte[] 24
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    'Aa1-' + [BitConverter]::ToString($bytes).Replace('-', '')
 }
 
 @(
