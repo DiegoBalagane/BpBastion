@@ -454,3 +454,6 @@ deploy/data/
 # Claude Code local state
 .claude/settings.local.json
 .claude/plans/
+
+# Secrets of the single-process package (ADR 0044)
+deploy/lite.settings.json

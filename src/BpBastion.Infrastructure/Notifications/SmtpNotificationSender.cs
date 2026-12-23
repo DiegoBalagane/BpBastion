@@ -82,6 +82,12 @@ public sealed class SmtpNotificationSender(NotificationOptions options) : INotif
     };
 }
 
+/// <summary>Behind <c>Notifications:Disabled</c>: drops every message and logs nothing (no addresses, no content).</summary>
+public sealed class DisabledNotificationSender : INotificationSender
+{
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
 /// <summary>Development-only decorator behind <c>Notifications:SimulateDeliveryFailure</c>: fails every send.</summary>
 public sealed class FailingNotificationSender : INotificationSender
 {

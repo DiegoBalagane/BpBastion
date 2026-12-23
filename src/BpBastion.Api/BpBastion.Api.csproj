@@ -4,6 +4,24 @@
     <RootNamespace>BpBastion.Api</RootNamespace>
   </PropertyGroup>
 
+  <!-- Single-process build for a small shared host (ADR 0044): publish with -p:BpSingleProcess=true. -->
+  <PropertyGroup Condition="'$(BpSingleProcess)' == 'true'">
+    <DefineConstants>$(DefineConstants);BP_SINGLE_PROCESS</DefineConstants>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(BpSingleProcess)' == 'true'">
+    <Compile Include="..\BpBastion.Worker\**\*.cs" Exclude="..\BpBastion.Worker\Program.cs;..\BpBastion.Worker\bin\**;..\BpBastion.Worker\obj\**" LinkBase="Worker" />
+    <PackageReference Include="MassTransit.Quartz" />
+    <PackageReference Include="Quartz.Extensions.Hosting" />
+    <PackageReference Include="Quartz.Serialization.SystemTextJson" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BpSingleProcess)' != 'true'">
+    <Compile Remove="SingleProcess\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

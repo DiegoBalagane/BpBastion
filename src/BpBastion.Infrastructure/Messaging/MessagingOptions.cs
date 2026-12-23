@@ -5,6 +5,9 @@ public sealed class MessagingOptions
 {
     public const string SectionName = "Messaging";
 
+    /// <summary>RabbitMQ unless a single-process host asks for the in-memory bus (ADR 0044).</summary>
+    public MessagingTransport Transport { get; set; } = MessagingTransport.RabbitMq;
+
     public RabbitMqOptions RabbitMq { get; set; } = new();
 
     public OutboxOptions Outbox { get; set; } = new();
@@ -24,19 +27,9 @@ public sealed class MessagingOptions
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(RabbitMq.Host))
+        if (Transport == MessagingTransport.RabbitMq)
         {
-            errors.Add("Messaging:RabbitMq:Host is required.");
-        }
-
-        if (RabbitMq.Port is < 1 or > 65535)
-        {
-            errors.Add("Messaging:RabbitMq:Port must be 1-65535.");
-        }
-
-        if (string.IsNullOrWhiteSpace(RabbitMq.Username) || string.IsNullOrEmpty(RabbitMq.Password))
-        {
-            errors.Add("Messaging:RabbitMq:Username and Messaging:RabbitMq:Password are required (environment or user-secrets).");
+            ValidateRabbitMq(errors);
         }
 
         if (Outbox.QueryDelay <= TimeSpan.Zero || Outbox.QueryDelay > TimeSpan.FromMinutes(1))
@@ -66,6 +59,32 @@ public sealed class MessagingOptions
 
         return errors;
     }
+
+    private void ValidateRabbitMq(List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(RabbitMq.Host))
+        {
+            errors.Add("Messaging:RabbitMq:Host is required.");
+        }
+
+        if (RabbitMq.Port is < 1 or > 65535)
+        {
+            errors.Add("Messaging:RabbitMq:Port must be 1-65535.");
+        }
+
+        if (string.IsNullOrWhiteSpace(RabbitMq.Username) || string.IsNullOrEmpty(RabbitMq.Password))
+        {
+            errors.Add("Messaging:RabbitMq:Username and Messaging:RabbitMq:Password are required (environment or user-secrets).");
+        }
+    }
+}
+
+public enum MessagingTransport
+{
+    RabbitMq,
+
+    /// <summary>One process, no broker: messages still waiting in memory are lost when it stops.</summary>
+    InMemory,
 }
 
 public sealed class RabbitMqOptions

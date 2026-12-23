@@ -26,7 +26,11 @@ public static class NotificationRegistration
         }
 
         services.AddSingleton(options);
-        if (options.SimulateDeliveryFailure)
+        if (options.Disabled)
+        {
+            services.AddSingleton<INotificationSender, DisabledNotificationSender>();
+        }
+        else if (options.SimulateDeliveryFailure)
         {
             services.AddSingleton<INotificationSender, FailingNotificationSender>();
         }

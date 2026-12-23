@@ -5,6 +5,9 @@ using BpBastion.Api.Dev;
 using BpBastion.Api.Endpoints;
 using BpBastion.Api.Http;
 using BpBastion.Api.Security;
+#if BP_SINGLE_PROCESS
+using BpBastion.Api.SingleProcess;
+#endif
 using BpBastion.Application.Abstractions;
 using BpBastion.Application.Analysis;
 using BpBastion.Application.Measurements;
@@ -46,12 +49,20 @@ var isDevelopment = builder.Environment.IsDevelopment();
 const string serviceName = "bpbastion-api";
 builder.AddBpLogging(serviceName);
 builder.Services.AddBpTelemetry(builder.Configuration, builder.Environment, serviceName);
+#if BP_SINGLE_PROCESS
+builder.ConfigureSingleProcess();
+#else
 builder.Services.AddBpHealthChecks();
+#endif
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // Bus outbox (ADR 0018): integration events are written with the aggregate and relayed to RabbitMQ after commit.
+#if BP_SINGLE_PROCESS
+builder.AddSingleProcess(); // consumers and jobs run here, over the in-memory bus (ADR 0044)
+#else
 builder.Services.AddBpMessaging(builder.Configuration, MessagingRole.Publisher);
+#endif
 builder.Services.AddDeadLetterReplay();
 builder.Services.AddScoped<RecordReadingHandler>();
 builder.Services.AddScoped<CorrectReadingHandler>();
@@ -178,7 +189,13 @@ if (redirectToHttps)
 
 app.UseBpRequestLogging();
 app.UseExceptionHandler();
+#if BP_SINGLE_PROCESS
+app.UseSpaHeaders(); // before UseSecurityHeaders, so that it has the last word for the web app's own files
+#endif
 app.UseSecurityHeaders();
+#if BP_SINGLE_PROCESS
+app.UseSpaFiles();
+#endif
 app.UseStatusCodePages();
 app.UseCors(ApiHardening.CorsPolicy);
 app.UseAuthentication();
@@ -196,6 +213,9 @@ app.MapSettingsEndpoints();
 app.MapMeEndpoints();
 app.MapMfaEndpoints();
 app.MapAdminMessagingEndpoints();
+#if BP_SINGLE_PROCESS
+app.MapSpaFallback();
+#endif
 
 if (isDevelopment)
 {

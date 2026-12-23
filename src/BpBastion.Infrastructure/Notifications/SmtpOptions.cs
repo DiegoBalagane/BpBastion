@@ -22,6 +22,9 @@ public sealed class NotificationOptions
 
     public SmtpOptions Smtp { get; set; } = new();
 
+    /// <summary>No e-mail at all, for a host that may not send any (ADR 0044). Every send is silently dropped.</summary>
+    public bool Disabled { get; set; }
+
     /// <summary>
     /// Development only: every send fails before reaching the mail server, to exercise retries, redelivery and the
     /// <c>_error</c> queue. Ignored (and rejected at startup) outside Development.
@@ -31,6 +34,11 @@ public sealed class NotificationOptions
     public IReadOnlyList<string> Validate(bool isDevelopment)
     {
         var errors = new List<string>();
+        if (Disabled)
+        {
+            return errors;
+        }
+
         if (string.IsNullOrWhiteSpace(Smtp.Host))
         {
             errors.Add("Notifications:Smtp:Host is required.");
