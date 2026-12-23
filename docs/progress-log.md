@@ -259,3 +259,11 @@ What each session delivered: what exists, decisions, verification, open issues, 
 - **Verified:** `dotnet build -c Release` 0 warnings, web typecheck/lint/build. HTTP and browser smoke on throwaway SQL Server, RabbitMQ and Mailpit: register/consent/withdraw, 403 after withdrawal, export, delete, no alert e-mail without consent, `verify_missing_slots.mjs` 11/11, no addresses or values in logs. **Tests were written and compile but were NOT run (owner: S21).**
 - **Open issues:** placeholders in the policy and in the incident procedure (controller, contact, DPO, processors, locations, transfers, age, log retention); needs a lawyer (also: time limit for data kept after withdrawal, art. 35 assessment). Existing accounts get no e-mails, critical alerts included, until they consent. A report already running at withdrawal is still sent. The report PDF still says "Skok względem własnej normy".
 - **How to run:** unchanged.
+
+### 2026-12-23 – S18c single-process package (not deployed)
+
+- **Exists:** `-p:BpSingleProcess=true` build of the Api (Worker compiled in, in-memory bus, web app from `wwwroot`, seeded demo accounts, no e-mail, no ML detectors), `deploy/publish-lite.ps1`, `Worker/WorkerComposition.cs`, `Messaging:Transport`, `Notifications:Disabled`. `deploy/new-demo-env.ps1` (S18b) creates the Tailscale demo settings.
+- **Decisions:** ADR 0044 (free shared host MonsterASP.NET). Nothing is deployed: the owner has no account there yet.
+- **Verified:** `dotnet build -c Release` 0 warnings; the package on SQL Server LocalDB: health, SPA and CSP, demo seeding, login, critical reading and alert, report PDF. Also in S18b, on the local demo stack: register to account deletion, backup, rollback and restore. **No automated tests run (S21).**
+- **Open issues:** 250-292 MB memory against a 256 MB plan limit; not tried on the real host (IIS, x64 natives of QuestPDF, sleeping, database rights); messages in memory are lost on restart; CI does not build the variant.
+- **How to run:** `docs/deployment.md`, "Free shared host".
