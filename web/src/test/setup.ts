@@ -39,6 +39,18 @@ globalThis.ResizeObserver ??= class {
 };
 window.scrollTo = () => undefined;
 
+// jsdom has no modal dialogs: the open flag is all the components rely on.
+if (!('showModal' in HTMLDialogElement.prototype)) {
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+}
+
 afterEach(() => {
   cleanup();
   const missed = unhandled.splice(0);
