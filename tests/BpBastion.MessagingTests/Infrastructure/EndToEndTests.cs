@@ -1,4 +1,5 @@
 using BpBastion.Application.Messaging;
+using BpBastion.Application.Privacy;
 using BpBastion.Domain.Analysis;
 using BpBastion.MessagingTests.Support;
 using BpBastion.Worker;
@@ -17,7 +18,7 @@ public sealed class EndToEndTests(Containers containers)
     private readonly LogCapture _logs = new();
 
     private Task WaitForMailAsync(string address, int count = 1) => Poll.UntilAsync(
-        async () => (await containers.Mail.ToAsync(address)).Count >= count, $"{count} e-mail(s) to the test user");
+        async () => (await containers.Mail.AlertsToAsync(address)).Count >= count, $"{count} e-mail(s) to the test user");
 
     [Fact]
     public async Task CriticalReading_ReachesTheUsersMailbox()
@@ -29,7 +30,7 @@ public sealed class EndToEndTests(Containers containers)
         await user.RecordCriticalReadingAsync();
         await WaitForMailAsync(user.Email);
 
-        (await containers.Mail.ToAsync(user.Email)).ShouldHaveSingleItem().Subject.ShouldContain("ALARM");
+        (await containers.Mail.AlertsToAsync(user.Email)).ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -41,6 +42,7 @@ public sealed class EndToEndTests(Containers containers)
         scorer.DetectChangePoints(default!, default, default).ReturnsForAnyArgs(
             call => call.Arg<IReadOnlyList<double>>().Select(v => new StreamScore(false, v, 1)).ToList());
         var userId = Guid.NewGuid();
+        await InsertConsentedUserAsync(userId);
         await InsertDailyReadingsAsync(userId, days: 40, lastSystolic: 175);
         await using var worker = await new WorkerHost(_settings, _logs, services: s => s.AddSingleton(scorer)).StartAsync();
 
@@ -51,6 +53,17 @@ public sealed class EndToEndTests(Containers containers)
                 "SELECT COUNT(*) FROM bp.Alert WHERE UserId = @userId AND DetectorId = 'mlnet-spike'", new { userId }) == 1,
             "the alert of the batch run");
     }
+
+    /// <summary>An account with the current consent: without it the batch skips the user (ADR 0043).</summary>
+    private Task<int> InsertConsentedUserAsync(Guid userId) => containers.ExecuteAsync(
+        """
+        INSERT INTO auth.[User] (Id, DisplayName, CreatedAtUtc, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled,
+                                 LockoutEnabled, AccessFailedCount)
+        VALUES (@userId, 'Batch', SYSUTCDATETIME(), 1, 0, 0, 0, 0);
+        INSERT INTO auth.HealthDataConsent (Id, UserId, Version, GrantedAtUtc)
+        VALUES (NEWID(), @userId, @version, SYSUTCDATETIME());
+        """,
+        new { userId, version = HealthDataConsentPolicy.CurrentVersion });
 
     /// <summary>One flat morning session a day up to today, the last one at <paramref name="lastSystolic"/>.</summary>
     private Task<int> InsertDailyReadingsAsync(Guid userId, int days, int lastSystolic) => containers.ExecuteAsync(
@@ -82,7 +95,7 @@ public sealed class EndToEndTests(Containers containers)
 
         await user.RecordCriticalReadingAsync();
         await Poll.UntilAsync(async () => await containers.QueueDepthAsync(CriticalQueue) == 1, "the message on the queue");
-        (await containers.Mail.ToAsync(user.Email)).ShouldBeEmpty();
+        (await containers.Mail.AlertsToAsync(user.Email)).ShouldBeEmpty();
 
         await using var worker = await new WorkerHost(_settings, _logs).StartAsync();
         await WaitForMailAsync(user.Email);
@@ -101,7 +114,9 @@ public sealed class EndToEndTests(Containers containers)
         await user.RecordCriticalReadingAsync();
         await Poll.UntilAsync(async () => await containers.QueueDepthAsync(CriticalQueue + "_error") == 1, "the message in _error");
 
-        var attempts = send.Attempts.Where(a => a.To == user.Email).Select(a => a.At).ToList();
+        var attempts = send.Attempts
+            .Where(a => a.To == user.Email && a.Subject.Contains(Mail.AlertMarker, StringComparison.Ordinal))
+           .Select(a => a.At).ToList();
         var perDelivery = 1 + HostSettings.ImmediateRetries;
         attempts.Count.ShouldBe((1 + HostSettings.Redeliveries.Length) * perDelivery);
         for (var i = 0; i < HostSettings.Redeliveries.Length; i++)
@@ -111,7 +126,7 @@ public sealed class EndToEndTests(Containers containers)
             gap.ShouldBeGreaterThan(HostSettings.Redeliveries[i] - TimeSpan.FromMilliseconds(100), $"redelivery {i + 1}");
         }
 
-        (await containers.Mail.ToAsync(user.Email)).ShouldBeEmpty();
+        (await containers.Mail.AlertsToAsync(user.Email)).ShouldBeEmpty();
 
         send.Failing = false;
         await using (var scope = api.Services.CreateAsyncScope())

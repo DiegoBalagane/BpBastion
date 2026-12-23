@@ -50,7 +50,7 @@ internal sealed class SendSwitch
 {
     public volatile bool Failing;
 
-    public ConcurrentQueue<(string To, TimeSpan At)> Attempts { get; } = new();
+    public ConcurrentQueue<(string To, string Subject, TimeSpan At)> Attempts { get; } = new();
 
     private readonly Stopwatch _watch = Stopwatch.StartNew();
 
@@ -60,7 +60,7 @@ internal sealed class SendSwitch
     {
         public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
         {
-            owner.Attempts.Enqueue((message.ToAddress, owner._watch.Elapsed));
+            owner.Attempts.Enqueue((message.ToAddress, message.Subject, owner._watch.Elapsed));
             return owner.Failing
                 ? throw new NotificationDeliveryException("Test delivery failure.")
                 : inner.SendAsync(message, cancellationToken);
