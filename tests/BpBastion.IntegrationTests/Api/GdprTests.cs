@@ -126,10 +126,11 @@ public sealed class GdprTests(BpFixture fixture)
         await fixture.Api.Services.GetRequiredService<IReportStorage>()
             .SaveAsync(new UserId(user.Id), reportId, ReportArtifact.Pdf, "%PDF"u8.ToArray(), CancellationToken.None);
 
-        // Rows the public API of this session cannot create (Worker reminders and Identity side tables).
+        // Rows the public API cannot create (Worker reminders, the operator audit and Identity side tables).
         await fixture.ExecuteAsync(
             """
             INSERT INTO bp.ReminderSent (Id, UserId, LocalDate, Slot, DueAtUtc, CreatedAtUtc) VALUES (NEWID(), @Id, '2025-06-08', 1, '2025-06-08', '2025-06-08');
+            INSERT INTO auth.AdminAudit (Id, UserId, Action, Operator, AtUtc) VALUES (NEWID(), @Id, 'test', 'test', '2025-06-08');
             INSERT INTO auth.UserRole (UserId, RoleId) VALUES (@Id, @Role);
             INSERT INTO auth.UserClaim (UserId, ClaimType, ClaimValue) VALUES (@Id, 'test', 'test');
             INSERT INTO auth.UserLogin (LoginProvider, ProviderKey, UserId) VALUES ('test', @Key, @Id);

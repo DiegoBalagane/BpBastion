@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { pl } from '../i18n/pl';
+import { consentPl } from '../i18n/privacy';
 import * as fx from '../test/fixtures';
 import { renderApp, signedOut } from '../test/render';
 import { server } from '../test/server';
@@ -25,6 +26,7 @@ describe('Registration', () => {
     await user.type(await screen.findByLabelText(t.displayName), 'Anna');
     await user.type(screen.getByLabelText(t.email), 'anna@example.test');
     await user.type(screen.getByLabelText(t.password), 'a-long-valid-password');
+    await user.click(screen.getByRole('checkbox', { name: consentPl.checkbox }));
     await user.click(screen.getByRole('button', { name: t.submitRegister }));
 
     expect(await screen.findByText(t.registered)).toBeVisible();

@@ -3,7 +3,11 @@ using System.Text.Json;
 
 namespace BpBastion.MessagingTests.Support;
 
-internal sealed record Mail(string Id, string To, string Subject, int Attachments);
+internal sealed record Mail(string Id, string To, string Subject, int Attachments)
+{
+    /// <summary>Part of the subject of a critical alert e-mail.</summary>
+    public const string AlertMarker = "ALARM";
+}
 
 /// <summary>Mailpit HTTP API: what actually left over SMTP.</summary>
 internal sealed class Mailpit(Uri baseAddress) : IDisposable
@@ -23,6 +27,10 @@ internal sealed class Mailpit(Uri baseAddress) : IDisposable
                 m.GetProperty("Attachments").GetInt32())),
         ];
     }
+
+    /// <summary>Alert e-mails only: registration also mails a confirmation link to the same address.</summary>
+    public async Task<IReadOnlyList<Mail>> AlertsToAsync(string address) =>
+        [.. (await ToAsync(address)).Where(m => m.Subject.Contains(Mail.AlertMarker, StringComparison.Ordinal))];
 
     public void Dispose() => _http.Dispose();
 }

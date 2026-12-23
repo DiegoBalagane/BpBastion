@@ -267,3 +267,10 @@ What each session delivered: what exists, decisions, verification, open issues, 
 - **Verified:** `dotnet build -c Release` 0 warnings; the package on SQL Server LocalDB: health, SPA and CSP, demo seeding, login, critical reading and alert, report PDF. Also in S18b, on the local demo stack: register to account deletion, backup, rollback and restore. **No automated tests run (S21).**
 - **Open issues:** 250-292 MB memory against a 256 MB plan limit; not tried on the real host (IIS, x64 natives of QuestPDF, sleeping, database rights); messages in memory are lost on restart; CI does not build the variant.
 - **How to run:** `docs/deployment.md`, "Free shared host".
+
+### 2026-12-23 – Green CI on main
+
+- **Exists:** tests brought up to date with S16 and S19, which had written them without running them: messaging tests tell alert e-mails from the confirmation e-mail and give the ML batch user a consent, the erasure test fills `auth.AdminAudit`, web tests tick the consent box and share the `<dialog>` shim. No production code changed.
+- **Verified:** `dotnet build -c Release` 0 warnings; 763 .NET tests and 151 web tests pass; coverage 92.8 % (Domain 98.7 %); web lint, typecheck, build and audit clean; Api and Worker images build. The e2e scenario and the GitHub run of this change were not run locally.
+- **Open issues:** Dependabot PRs that still need a decision: Serilog.AspNetCore 11 (pulls a vulnerable `System.Text.Json` 11.0.0) and the tooling group (ESLint 10 is rejected by `eslint-plugin-jsx-a11y` 6.10.2).
+- **How to run:** unchanged.

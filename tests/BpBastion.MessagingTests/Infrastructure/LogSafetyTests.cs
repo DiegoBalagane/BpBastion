@@ -29,9 +29,9 @@ public sealed partial class LogSafetyTests(Containers containers)
         // A delivery failure on the way, so the exception paths log too.
         send.Failing = true;
         await user.RecordCriticalReadingAsync(Systolic, Diastolic, Note);
-        await Poll.UntilAsync(() => !send.Attempts.IsEmpty, "a failed delivery");
+        await Poll.UntilAsync(() => send.Attempts.Any(a => a.Subject.Contains(Mail.AlertMarker, StringComparison.Ordinal)), "a failed delivery");
         send.Failing = false;
-        await Poll.UntilAsync(async () => (await containers.Mail.ToAsync(user.Email)).Count >= 1, "the alert e-mail");
+        await Poll.UntilAsync(async () => (await containers.Mail.AlertsToAsync(user.Email)).Count >= 1, "the alert e-mail");
 
         var date = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         using var requested = await user.Client.PostAsJsonAsync("/api/reports", new { from = date, to = date });

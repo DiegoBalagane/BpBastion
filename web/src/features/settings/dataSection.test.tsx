@@ -11,13 +11,6 @@ const t = pl.settings;
 
 beforeEach(() => {
   signedIn();
-  // jsdom has no modal dialogs: the open flag is all the component relies on.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
 });
 
 async function openDeleteDialog() {
