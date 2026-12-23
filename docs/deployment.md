@@ -99,6 +99,21 @@ Each time (PowerShell 7):
 - Mail goes to Mailpit (<http://127.0.0.1:8026>), so visitors cannot make the app write to anybody.
 - **Check on the first real run:** open the site from a phone on mobile data, then `docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.demo.yml --env-file deploy/.env.demo logs web`. The first column must be the phone's public address. If every line shows a `172.29.41.x` address, set `DEMO_TUNNEL_PEER` to it; if Funnel sends no address, all visitors share one login rate limit.
 
+## Free shared host (single process, ADR 0044)
+
+A demo with synthetic data on a free Windows plan (MonsterASP.NET): no e-mail, no ML detectors, sleeps when idle.
+
+1. Create the account, a .NET 10 website and an MSSQL database (stop if it asks for a card). Choose 64-bit if offered.
+2. Run the script once; it creates `deploy/lite.settings.json` (gitignored) with random secrets:
+
+```powershell
+./deploy/publish-lite.ps1
+```
+
+3. In that file replace the two `PASTE` values (database connection string, site address) and run the script again.
+4. Upload the content of `artifacts/lite` with the method the panel offers (WebDeploy or FTP).
+5. Open the site and sign in as `demo-stable@example.test`, `demo-spike@example.test` or `demo-trend@example.test` with `Demo:AccountPassword` from the settings file.
+
 ## Production
 
 Needs: an x86-64 Linux host with Docker, 4 GB RAM or more, a domain whose A record points at it, only ports 80, 443 and SSH open, and an SMTP account with SPF, DKIM and DMARC set up for the sender domain.

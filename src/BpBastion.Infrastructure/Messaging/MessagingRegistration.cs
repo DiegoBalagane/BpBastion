@@ -28,7 +28,7 @@ public static class MessagingRegistration
         IConfiguration configuration,
         MessagingRole role,
         Action<IBusRegistrationConfigurator, MessagingOptions>? configure = null,
-        Action<IBusRegistrationContext, IRabbitMqBusFactoryConfigurator>? configureBus = null,
+        Action<IBusRegistrationContext, IBusFactoryConfigurator>? configureBus = null,
         bool busOutbox = false)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -66,6 +66,16 @@ public static class MessagingRegistration
             });
 
             configure?.Invoke(x, options);
+
+            if (options.Transport == MessagingTransport.InMemory)
+            {
+                x.UsingInMemory((context, cfg) =>
+                {
+                    configureBus?.Invoke(context, cfg);
+                    cfg.ConfigureEndpoints(context);
+                });
+                return;
+            }
 
             x.UsingRabbitMq((context, cfg) =>
             {

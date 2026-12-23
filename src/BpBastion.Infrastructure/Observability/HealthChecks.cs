@@ -64,13 +64,17 @@ public static class HealthCheckRegistration
     public const string ReadyTag = "ready";
 
     /// <summary>Readiness checks of spec 5.10 (SQL Server, RabbitMQ, report storage write). Liveness has no checks at all.</summary>
-    public static IServiceCollection AddBpHealthChecks(this IServiceCollection services)
+    public static IServiceCollection AddBpHealthChecks(this IServiceCollection services, bool includeRabbitMq = true)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddHealthChecks()
-            .AddCheck<DatabaseHealthCheck>("database", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5))
-            .AddCheck<RabbitMqHealthCheck>("rabbitmq", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5))
-            .AddCheck<ReportStorageHealthCheck>("report-storage", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5));
+        var checks = services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5));
+        if (includeRabbitMq)
+        {
+            checks.AddCheck<RabbitMqHealthCheck>("rabbitmq", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5));
+        }
+
+        checks.AddCheck<ReportStorageHealthCheck>("report-storage", HealthStatus.Unhealthy, [ReadyTag], TimeSpan.FromSeconds(5));
         return services;
     }
 }
